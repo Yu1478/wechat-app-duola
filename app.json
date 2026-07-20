@@ -31,12 +31,6 @@
         "selectedIconPath": "images/tab_square_active.png"
       },
       {
-        "pagePath": "pages/detail/detail",
-        "text": "详情",
-        "iconPath": "images/tab_detail.png",
-        "selectedIconPath": "images/tab_detail_active.png"
-      },
-      {
         "pagePath": "pages/profile/profile",
         "text": "我的",
         "iconPath": "images/tab_profile.png",

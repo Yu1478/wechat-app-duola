@@ -1,111 +1,91 @@
-// 生成 TabBar 图标和搜索图标
+// 生成最小有效 PNG 图标 (48x48 单色圆形)
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 
-const imagesDir = path.join(__dirname, 'images');
-if (!fs.existsSync(imagesDir)) {
-  fs.mkdirSync(imagesDir, { recursive: true });
+const imagesDir = path.join(__dirname, '..', 'images');
+if (!fs.existsSync(imagesDir)) fs.mkdirSync(imagesDir, { recursive: true });
+
+function crc32(buf) {
+  let c = 0xFFFFFFFF;
+  const t = new Int32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let v = i;
+    for (let j = 0; j < 8; j++) v = (v & 1) ? (0xEDB88320 ^ (v >>> 1)) : (v >>> 1);
+    t[i] = v;
+  }
+  for (let i = 0; i < buf.length; i++) c = t[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
 }
 
-// 创建一个简单的 PNG 图标函数
-// 使用 48x48 像素的 PNG
-function createPNG(hexColor) {
-  // PNG 文件结构
-  const width = 48;
-  const height = 48;
-  
-  // 将 hex 颜色转为 RGB
-  const r = parseInt(hexColor.slice(0, 2), 16);
-  const g = parseInt(hexColor.slice(2, 4), 16);
-  const b = parseInt(hexColor.slice(4, 6), 16);
+function chunk(type, data) {
+  const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
+  const t = Buffer.from(type, 'ascii');
+  const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(Buffer.concat([t, data])));
+  return Buffer.concat([len, t, data, crc]);
+}
 
-  // 创建 RAW 像素数据 (RGBA)
-  const rawData = [];
-  for (let y = 0; y < height; y++) {
-    rawData.push(0); // filter byte
-    for (let x = 0; x < width; x++) {
-      // 简单圆形图标
-      const cx = width / 2, cy = height / 2, radius = 20;
-      const dx = x - cx, dy = y - cy;
-      const dist = Math.sqrt(dx * dx + dy * dy);
-      if (dist <= radius) {
-        rawData.push(r, g, b, 255);
-      } else {
-        rawData.push(0, 0, 0, 0);
+function makeIcon(hexColor, shape) {
+  const W = 48, H = 48;
+  const r = parseInt(hexColor.slice(0,2),16), g = parseInt(hexColor.slice(2,4),16), b = parseInt(hexColor.slice(4,6),16);
+  const rows = [];
+  for (let y = 0; y < H; y++) {
+    const row = [0]; // filter None
+    for (let x = 0; x < W; x++) {
+      const cx = W/2, cy = H/2;
+      let inside = false;
+      if (shape === 'circle') {
+        inside = Math.sqrt((x-cx)**2 + (y-cy)**2) <= 18;
+      } else if (shape === 'home') {
+        // house: triangle roof + square body
+        const roof = y >= 8 && y <= 24 && Math.abs(x - cx) <= (24 - y);
+        const body = y > 24 && y <= 40 && x >= 14 && x <= 34;
+        inside = roof || body;
+      } else if (shape === 'grid') {
+        // 2x2 grid
+        const bx = x - 12, by = y - 10;
+        const inRow = (by >= 0 && by <= 12) || (by >= 16 && by <= 28);
+        const inCol = (bx >= 0 && bx <= 12) || (bx >= 16 && bx <= 28);
+        inside = inRow && inCol && bx >= 0 && bx <= 28 && by >= 0 && by <= 28;
+      } else if (shape === 'user') {
+        // head circle + body
+        const head = Math.sqrt((x-cx)**2 + (y-16)**2) <= 8;
+        const body = y >= 28 && y <= 40 && Math.abs(x - cx) <= 12;
+        inside = head || body;
+      } else if (shape === 'search') {
+        // magnifying glass
+        const ring = Math.abs(Math.sqrt((x-20)**2 + (y-20)**2) - 10) <= 2;
+        const handle = x >= 28 && x <= 38 && y >= 28 && y <= 32 && Math.abs(x-33 - (y-30)) <= 1;
+        inside = ring || handle;
       }
+      if (inside) row.push(r, g, b, 255);
+      else row.push(0, 0, 0, 0);
     }
+    rows.push(Buffer.from(row));
   }
-
-  const zlib = require('zlib');
-  const compressed = zlib.deflateSync(Buffer.from(rawData));
-
-  function crc32(buf) {
-    let crc = 0xFFFFFFFF;
-    const table = new Int32Array(256);
-    for (let i = 0; i < 256; i++) {
-      let c = i;
-      for (let j = 0; j < 8; j++) {
-        c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
-      }
-      table[i] = c;
-    }
-    for (let i = 0; i < buf.length; i++) {
-      crc = table[(crc ^ buf[i]) & 0xFF] ^ (crc >>> 8);
-    }
-    return (crc ^ 0xFFFFFFFF) >>> 0;
-  }
-
-  function chunk(type, data) {
-    const len = Buffer.alloc(4);
-    len.writeUInt32BE(data.length);
-    const typeB = Buffer.from(type, 'ascii');
-    const crcData = Buffer.concat([typeB, data]);
-    const crcV = Buffer.alloc(4);
-    crcV.writeUInt32BE(crc32(crcData));
-    return Buffer.concat([len, typeB, data, crcV]);
-  }
-
-  // IHDR
+  const raw = Buffer.concat(rows);
+  const compressed = zlib.deflateSync(raw);
+  const sig = Buffer.from([137,80,78,71,13,10,26,10]);
   const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(width, 0);
-  ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8;  // bit depth
-  ihdr[9] = 6;  // color type RGBA
-  ihdr[10] = 0; // compression
-  ihdr[11] = 0; // filter
-  ihdr[12] = 0; // interlace
-
-  // IDAT
-  const idat = compressed;
-
-  // IEND
-  const iend = Buffer.alloc(0);
-
-  const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-  return Buffer.concat([
-    signature,
-    chunk('IHDR', ihdr),
-    chunk('IDAT', idat),
-    chunk('IEND', iend)
-  ]);
+  ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(H, 4);
+  ihdr[8]=8; ihdr[9]=6; // 8-bit RGBA
+  return Buffer.concat([sig, chunk('IHDR', ihdr), chunk('IDAT', compressed), chunk('IEND', Buffer.alloc(0))]);
 }
 
-const icons = {
-  'tab_home': 'F5A623',
-  'tab_home_active': '2D5016',
-  'tab_square': 'F5A623',
-  'tab_square_active': '2D5016', 
-  'tab_detail': 'F5A623',
-  'tab_detail_active': '2D5016',
-  'tab_profile': 'F5A623',
-  'tab_profile_active': '2D5016',
-  'search': '999999'
-};
+const icons = [
+  ['tab_home.png',         'F5A623', 'home'],
+  ['tab_home_active.png',  '2D5016', 'home'],
+  ['tab_square.png',       'F5A623', 'grid'],
+  ['tab_square_active.png','2D5016', 'grid'],
+  ['tab_profile.png',      'F5A623', 'user'],
+  ['tab_profile_active.png','2D5016','user'],
+  ['search.png',           '999999', 'search'],
+  ['default-avatar.png',   'CCCCCC', 'user'],
+];
 
-for (const [name, color] of Object.entries(icons)) {
-  const png = createPNG(color);
-  fs.writeFileSync(path.join(imagesDir, `${name}.png`), png);
-  console.log(`Created ${name}.png`);
+for (const [name, color, shape] of icons) {
+  const buf = makeIcon(color, shape);
+  fs.writeFileSync(path.join(imagesDir, name), buf);
+  console.log(`${name} (${buf.length} bytes)`);
 }
-
-console.log('All icons generated!');
+console.log('Done!');
