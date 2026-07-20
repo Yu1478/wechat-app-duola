@@ -1,0 +1,5 @@
+<view class="wave-container" style="height: {{height}}rpx;">
+  <view class="wave wave1"></view>
+  <view class="wave wave2"></view>
+  <view class="wave wave3"></view>
+</view>

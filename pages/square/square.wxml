@@ -1,0 +1,61 @@
+<!-- pages/square/square.wxml -->
+<navigation-bar title="诗歌广场" back="{{false}}" color="#2D5016" background="#FFF8E7"></navigation-bar>
+<view class="page-wrap">
+
+  <!-- 筛选栏 -->
+  <view class="filter-bar">
+    <view class="search-box filter-search">
+      <image class="search-icon" src="/images/search.png" mode="aspectFit"></image>
+      <input placeholder="搜索诗歌标题或作者…" value="{{keyword}}" bindinput="onSearchInput" bindconfirm="onSearch" confirm-type="search" />
+    </view>
+
+    <view class="filter-row">
+      <view class="filter-btn" bindtap="toggleFilter">
+        <text>{{selectedGrade}} / {{selectedTheme}}</text>
+        <text class="filter-arrow">{{showFilter ? '▲' : '▼'}}</text>
+      </view>
+      <view class="sort-row">
+        <text class="sort-btn {{sortIndex === 0 ? 'active' : ''}}" data-index="0" bindtap="onSortChange">最新</text>
+        <text class="sort-btn {{sortIndex === 1 ? 'active' : ''}}" data-index="1" bindtap="onSortChange">最热</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 筛选面板 -->
+  <view class="filter-panel" wx:if="{{showFilter}}">
+    <view class="filter-group">
+      <text class="filter-group-title">年级</text>
+      <view class="filter-options">
+        <text class="filter-option {{item === selectedGrade ? 'active' : ''}}" wx:for="{{grades}}" wx:key="index" data-value="{{item}}" bindtap="selectGrade">{{item}}</text>
+      </view>
+    </view>
+    <view class="filter-group">
+      <text class="filter-group-title">主题</text>
+      <view class="filter-options">
+        <text class="filter-option {{item === selectedTheme ? 'active' : ''}}" wx:for="{{themes}}" wx:key="index" data-value="{{item}}" bindtap="selectTheme">{{item}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 诗歌列表 -->
+  <scroll-view class="poem-list" scroll-y enhanced show-scrollbar="{{false}}" bindscrolltolower="onReachBottom">
+    <view class="loading-spinner" wx:if="{{loading}}"></view>
+
+    <block wx:for="{{poems}}" wx:key="_id">
+      <poem-card poem="{{item}}"></poem-card>
+    </block>
+
+    <view class="load-more" wx:if="{{loadingMore}}">
+      <view class="loading-spinner"></view>
+      <text>加载中…</text>
+    </view>
+
+    <view class="load-more end" wx:if="{{!hasMore && poems.length > 0}}">
+      <text>— 已展示所有诗歌 —</text>
+    </view>
+
+    <view class="empty-tip" wx:if="{{!loading && poems.length === 0}}">
+      <text>🌊 没有找到匹配的诗歌</text>
+    </view>
+  </scroll-view>
+</view>

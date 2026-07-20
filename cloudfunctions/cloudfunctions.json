@@ -1,0 +1,79 @@
+[
+  {
+    "name": "adminVerify",
+    "version": "1.0.0",
+    "permissions": {
+      "openapi": []
+    }
+  },
+  {
+    "name": "getPoems",
+    "version": "1.0.0",
+    "permissions": {
+      "openapi": []
+    }
+  },
+  {
+    "name": "getPoemDetail",
+    "version": "1.0.0",
+    "permissions": {
+      "openapi": []
+    }
+  },
+  {
+    "name": "likePoem",
+    "version": "1.0.0",
+    "permissions": {
+      "openapi": []
+    }
+  },
+  {
+    "name": "addComment",
+    "version": "1.0.0",
+    "permissions": {
+      "openapi": []
+    }
+  },
+  {
+    "name": "getComments",
+    "version": "1.0.0",
+    "permissions": {
+      "openapi": []
+    }
+  },
+  {
+    "name": "managePoem",
+    "version": "1.0.0",
+    "permissions": {
+      "openapi": []
+    }
+  },
+  {
+    "name": "manageComment",
+    "version": "1.0.0",
+    "permissions": {
+      "openapi": []
+    }
+  },
+  {
+    "name": "manageCategory",
+    "version": "1.0.0",
+    "permissions": {
+      "openapi": []
+    }
+  },
+  {
+    "name": "getStats",
+    "version": "1.0.0",
+    "permissions": {
+      "openapi": []
+    }
+  },
+  {
+    "name": "batchImport",
+    "version": "1.0.0",
+    "permissions": {
+      "openapi": []
+    }
+  }
+]

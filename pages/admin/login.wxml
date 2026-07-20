@@ -1,0 +1,13 @@
+<!-- pages/admin/login.wxml -->
+<navigation-bar title="管理员登录" back="{{true}}" color="#2D5016" background="#FFF8E7"></navigation-bar>
+<view class="page-wrap">
+  <view class="login-card">
+    <view class="login-icon">🔐</view>
+    <view class="login-title">管理员验证</view>
+    <view class="login-desc">请输入管理员密码</view>
+    <input class="password-input" type="password" placeholder="请输入密码" value="{{password}}" bindinput="onPasswordInput" />
+    <button class="login-btn {{loading ? 'loading' : ''}}" bindtap="onLogin" disabled="{{loading}}">
+      {{loading ? '验证中...' : '确认'}}
+    </button>
+  </view>
+</view>

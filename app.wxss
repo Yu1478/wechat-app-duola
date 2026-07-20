@@ -1,0 +1,68 @@
+/** 全局样式 - 诗歌海滩 **/
+@import url('./styles/iconfont.wxss');
+
+page {
+  height: 100vh;
+  font-family: "Noto Serif SC", "STSong", "SimSun", "Songti SC", serif;
+  background-color: #FFF8E7;
+  color: #333;
+  font-size: 28rpx;
+  box-sizing: border-box;
+}
+
+/* 滚动条 */
+::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+/* 全局墨绿色标题 */
+.page-title {
+  color: #2D5016;
+  font-weight: 700;
+  letter-spacing: 2rpx;
+}
+
+/* 暖黄色强调 */
+.accent-color {
+  color: #F5A623;
+}
+
+/* 卡片样式 */
+.card {
+  background: #FFFDF5;
+  border-radius: 24rpx;
+  box-shadow: 0 4rpx 20rpx rgba(245, 166, 35, 0.15);
+  padding: 30rpx;
+  margin: 16rpx 24rpx;
+}
+
+/* 按钮基础 */
+.primary-btn {
+  background: linear-gradient(135deg, #F5A623, #E8921E);
+  color: #fff;
+  border: none;
+  border-radius: 40rpx;
+  padding: 18rpx 48rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  box-shadow: 0 4rpx 12rpx rgba(245, 166, 35, 0.3);
+}
+
+.primary-btn:active {
+  transform: scale(0.97);
+}
+
+/* 输入框 */
+.input-field {
+  background: #FFFDF5;
+  border: 2rpx solid #E8DDC8;
+  border-radius: 16rpx;
+  padding: 20rpx 24rpx;
+  font-size: 28rpx;
+  color: #333;
+}
+
+.input-field:focus {
+  border-color: #F5A623;
+}
