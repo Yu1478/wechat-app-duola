@@ -1,0 +1,135 @@
+/* 全局变量 */
+page {
+  --warm-yellow: #F5A623;
+  --light-beige: #FFF8E7;
+  --dark-green: #2D5016;
+  --ocean-blue: #4A90D9;
+  --sand-tan: #D4A76A;
+  --shell-pink: #F5A0B0;
+  --text-primary: #333;
+  --text-secondary: #666;
+  --text-light: #999;
+  --bg-white: #FFFFFF;
+  --shadow-light: rgba(0,0,0,0.08);
+  --shadow-medium: rgba(0,0,0,0.12);
+
+  background-color: var(--light-beige);
+  font-family: "STSong", "SimSun", "Noto Serif SC", serif;
+  font-size: 28rpx;
+  color: var(--text-primary);
+}
+
+/* 通用文字样式 */
+.title-green {
+  color: var(--dark-green);
+  font-weight: 700;
+}
+
+.text-serif {
+  font-family: "STSong", "SimSun", "Noto Serif SC", serif;
+}
+
+/* 通用按钮 */
+.btn-primary {
+  background: linear-gradient(135deg, #F5A623, #E8922C);
+  color: #fff;
+  border-radius: 40rpx;
+  padding: 16rpx 40rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  border: none;
+  text-align: center;
+}
+
+.btn-primary:active {
+  opacity: 0.85;
+}
+
+/* 卡片通用样式 */
+.card {
+  background: var(--bg-white);
+  border-radius: 24rpx;
+  box-shadow: 0 4rpx 20rpx var(--shadow-light);
+  padding: 30rpx;
+  margin-bottom: 24rpx;
+}
+
+/* 安全区域 */
+.safe-bottom {
+  padding-bottom: constant(safe-area-inset-bottom);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* 滚动条隐藏 */
+::-webkit-scrollbar {
+  display: none;
+}
+
+/* 行高 */
+.line-2x {
+  line-height: 2;
+}
+
+/* 渐变背景 */
+.bg-beach-gradient {
+  background: linear-gradient(180deg, #FFF8E7 0%, #FFF0D4 30%, #FFEBBB 60%, #D4E8D0 100%);
+}
+
+/* 搜索框 */
+.search-box {
+  background: rgba(255,255,255,0.9);
+  border-radius: 40rpx;
+  padding: 20rpx 30rpx;
+  box-shadow: 0 2rpx 12rpx var(--shadow-light);
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.search-box .search-icon {
+  width: 32rpx;
+  height: 32rpx;
+  flex-shrink: 0;
+}
+
+.search-box input {
+  flex: 1;
+  font-size: 26rpx;
+  color: var(--text-primary);
+}
+
+/* 标签 */
+.tag {
+  display: inline-block;
+  padding: 6rpx 20rpx;
+  border-radius: 20rpx;
+  font-size: 22rpx;
+  font-weight: 500;
+  margin-right: 12rpx;
+}
+
+.tag-grade {
+  background: #E8F5E9;
+  color: #2E7D32;
+}
+
+.tag-theme {
+  background: #FFF3E0;
+  color: #E65100;
+}
+
+/* 加载动画 */
+.loading-spinner {
+  width: 48rpx;
+  height: 48rpx;
+  border: 4rpx solid var(--light-beige);
+  border-top: 4rpx solid var(--warm-yellow);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 30rpx auto;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}

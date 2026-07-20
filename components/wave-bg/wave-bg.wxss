@@ -1,0 +1,60 @@
+.wave-container {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+.wave {
+  position: absolute;
+  bottom: 0;
+  left: -10%;
+  width: 120%;
+  height: 100%;
+  border-radius: 45% 50% 40% 60% / 30% 40% 60% 50%;
+  animation: waveMove 6s ease-in-out infinite alternate;
+  opacity: 0.4;
+}
+
+.wave1 {
+  background: rgba(74, 144, 217, 0.15);
+  animation-duration: 7s;
+  height: 90%;
+  bottom: -5%;
+}
+
+.wave2 {
+  background: rgba(245, 166, 35, 0.1);
+  animation-duration: 9s;
+  animation-delay: -2s;
+  height: 70%;
+  bottom: -10%;
+}
+
+.wave3 {
+  background: rgba(45, 80, 22, 0.08);
+  animation-duration: 11s;
+  animation-delay: -4s;
+  height: 50%;
+  bottom: -15%;
+}
+
+@keyframes waveMove {
+  0% {
+    transform: translateX(-3%) rotate(-1deg);
+    border-radius: 45% 50% 40% 60% / 30% 40% 60% 50%;
+  }
+  25% {
+    border-radius: 50% 45% 55% 45% / 40% 35% 65% 55%;
+  }
+  50% {
+    transform: translateX(3%) rotate(1deg);
+    border-radius: 40% 55% 45% 50% / 50% 45% 55% 40%;
+  }
+  75% {
+    border-radius: 55% 40% 50% 45% / 35% 50% 50% 60%;
+  }
+  100% {
+    transform: translateX(-3%) rotate(0deg);
+    border-radius: 48% 42% 52% 48% / 42% 48% 52% 48%;
+  }
+}

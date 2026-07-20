@@ -1,0 +1,55 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/square/square",
+    "pages/detail/detail",
+    "pages/profile/profile",
+    "pages/admin/login",
+    "pages/admin/admin"
+  ],
+  "window": {
+    "navigationBarTextStyle": "black",
+    "navigationStyle": "custom",
+    "backgroundColor": "#FFF8E7"
+  },
+  "tabBar": {
+    "color": "#999",
+    "selectedColor": "#2D5016",
+    "backgroundColor": "#FFF8E7",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页",
+        "iconPath": "images/tab_home.png",
+        "selectedIconPath": "images/tab_home_active.png"
+      },
+      {
+        "pagePath": "pages/square/square",
+        "text": "诗歌广场",
+        "iconPath": "images/tab_square.png",
+        "selectedIconPath": "images/tab_square_active.png"
+      },
+      {
+        "pagePath": "pages/detail/detail",
+        "text": "详情",
+        "iconPath": "images/tab_detail.png",
+        "selectedIconPath": "images/tab_detail_active.png"
+      },
+      {
+        "pagePath": "pages/profile/profile",
+        "text": "我的",
+        "iconPath": "images/tab_profile.png",
+        "selectedIconPath": "images/tab_profile_active.png"
+      }
+    ]
+  },
+  "style": "v2",
+  "componentFramework": "glass-easel",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents",
+  "usingComponents": {
+    "wave-bg": "/components/wave-bg/wave-bg",
+    "poem-card": "/components/poem-card/poem-card"
+  }
+}

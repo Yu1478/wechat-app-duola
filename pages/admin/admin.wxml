@@ -1,0 +1,196 @@
+<!-- pages/admin/admin.wxml -->
+<navigation-bar title="管理后台" back="{{true}}" color="#2D5016" background="#FFF8E7"></navigation-bar>
+
+<view class="page-wrap">
+  <!-- Tab导航 -->
+  <view class="admin-tabs">
+    <view class="tab-item {{activeTab === 0 ? 'active' : ''}}" data-index="0" bindtap="switchTab">诗歌管理</view>
+    <view class="tab-item {{activeTab === 1 ? 'active' : ''}}" data-index="1" bindtap="switchTab">评论审核</view>
+    <view class="tab-item {{activeTab === 2 ? 'active' : ''}}" data-index="2" bindtap="switchTab">分类管理</view>
+    <view class="tab-item {{activeTab === 3 ? 'active' : ''}}" data-index="3" bindtap="switchTab">数据统计</view>
+  </view>
+
+  <!-- Tab 0: 诗歌管理 -->
+  <scroll-view scroll-y class="tab-content" wx:if="{{activeTab === 0}}">
+    <view class="admin-header">
+      <button class="btn-primary" bindtap="onNewPoem">＋ 发布新诗</button>
+    </view>
+
+    <view class="admin-list">
+      <view class="admin-poem-item" wx:for="{{poems}}" wx:key="_id">
+        <view class="admin-poem-info">
+          <view class="admin-poem-title">
+            {{item.title}}
+            <text class="status-badge {{item.status}}" wx:if="{{item.status === 'draft'}}">草稿</text>
+            <text class="recommend-badge" wx:if="{{item.recommended}}">推荐</text>
+          </view>
+          <view class="admin-poem-meta">{{item.author}} · {{item.grade}} · {{item.theme}} · ❤{{item.likes || 0}} · 👁{{item.views || 0}}</view>
+        </view>
+        <view class="admin-poem-actions">
+          <text class="action-btn edit" data-id="{{item._id}}" bindtap="onEditPoem">编辑</text>
+          <text class="action-btn toggle" data-id="{{item._id}}" bindtap="toggleRecommend">{{item.recommended ? '取消推荐' : '推荐'}}</text>
+          <text class="action-btn status" data-id="{{item._id}}" bindtap="toggleStatus">{{item.status === 'published' ? '下架' : '上架'}}</text>
+          <text class="action-btn delete" data-id="{{item._id}}" bindtap="onDeletePoem">删除</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 编辑器弹窗 -->
+    <view class="editor-overlay" wx:if="{{showEditor}}" bindtap="cancelEdit"></view>
+    <view class="editor-panel" wx:if="{{showEditor}}">
+      <scroll-view scroll-y class="editor-scroll">
+        <view class="editor-title">{{isEditing ? '编辑诗歌' : '发布新诗'}}</view>
+
+        <view class="form-group">
+          <text class="form-label">标题 *</text>
+          <input class="form-input" placeholder="诗歌标题" value="{{form.title}}" data-field="title" bindinput="onFormChange" />
+        </view>
+        <view class="form-group">
+          <text class="form-label">作者 *</text>
+          <input class="form-input" placeholder="学生姓名" value="{{form.author}}" data-field="author" bindinput="onFormChange" />
+        </view>
+        <view class="form-row">
+          <view class="form-group half">
+            <text class="form-label">年级</text>
+            <picker mode="selector" range="{{['四年级','五年级','六年级']}}" value="{{['四年级','五年级','六年级'].indexOf(form.grade)}}" data-field="grade" bindchange="onFormChange">
+              <view class="form-input picker">{{form.grade}}</view>
+            </picker>
+          </view>
+          <view class="form-group half">
+            <text class="form-label">年龄</text>
+            <input class="form-input" type="number" placeholder="年龄" value="{{form.age}}" data-field="age" bindinput="onFormChange" />
+          </view>
+        </view>
+        <view class="form-group">
+          <text class="form-label">指导老师</text>
+          <input class="form-input" placeholder="指导老师姓名" value="{{form.teacher}}" data-field="teacher" bindinput="onFormChange" />
+        </view>
+        <view class="form-group">
+          <text class="form-label">主题</text>
+          <picker mode="selector" range="{{['自然','想象','生活','成长','书与学习','其他']}}" value="{{['自然','想象','生活','成长','书与学习','其他'].indexOf(form.theme)}}" data-field="theme" bindchange="onFormChange">
+            <view class="form-input picker">{{form.theme}}</view>
+          </picker>
+        </view>
+        <view class="form-group">
+          <text class="form-label">正文 *</text>
+          <textarea class="form-textarea" placeholder="输入诗歌正文..." value="{{form.content}}" data-field="content" bindinput="onFormChange" maxlength="3000" />
+        </view>
+        <view class="form-group">
+          <text class="form-label">配图</text>
+          <view class="upload-area" bindtap="onImageUpload">
+            <image wx:if="{{form.imageUrl}}" src="{{form.imageUrl}}" mode="aspectFill" class="preview-image"></image>
+            <text wx:else>点击上传配图</text>
+          </view>
+        </view>
+        <view class="form-group">
+          <text class="form-label">推荐</text>
+          <switch checked="{{form.recommended}}" data-field="recommended" bindchange="onSwitchChange" color="#F5A623" />
+        </view>
+        <view class="editor-actions">
+          <button class="cancel-btn" bindtap="cancelEdit">取消</button>
+          <button class="save-btn" bindtap="onSavePoem">保存</button>
+        </view>
+      </scroll-view>
+    </view>
+  </scroll-view>
+
+  <!-- Tab 1: 评论审核 -->
+  <scroll-view scroll-y class="tab-content" wx:if="{{activeTab === 1}}">
+    <view class="comment-section">
+      <view class="section-title">待审核 ({{pendingComments.length}})</view>
+      <view class="comment-item" wx:for="{{pendingComments}}" wx:key="_id">
+        <view class="comment-info">
+          <text class="comment-author">{{item.nickname || '匿名'}}</text>
+          <text class="comment-poem-title">《{{item.poemTitle || ''}}》</text>
+        </view>
+        <text class="comment-content">{{item.content}}</text>
+        <view class="comment-actions">
+          <text class="action-btn approve" data-id="{{item._id}}" bindtap="onApproveComment">通过</text>
+          <text class="action-btn delete" data-id="{{item._id}}" bindtap="onRejectComment">拒绝</text>
+        </view>
+      </view>
+      <view class="empty-tip" wx:if="{{pendingComments.length === 0 && !commentsLoading}}">暂无待审核评论</view>
+    </view>
+    <view class="comment-section">
+      <view class="section-title">已通过 ({{approvedComments.length}})</view>
+      <view class="comment-item" wx:for="{{approvedComments}}" wx:key="_id">
+        <view class="comment-info">
+          <text class="comment-author">{{item.nickname || '匿名'}}</text>
+          <text class="comment-poem-title">《{{item.poemTitle || ''}}》</text>
+        </view>
+        <text class="comment-content">{{item.content}}</text>
+      </view>
+    </view>
+  </scroll-view>
+
+  <!-- Tab 2: 分类管理 -->
+  <scroll-view scroll-y class="tab-content" wx:if="{{activeTab === 2}}">
+    <view class="category-manager">
+      <view class="add-category-row">
+        <input class="form-input" placeholder="新分类名称" value="{{newCategory}}" bindinput="onFormChange" data-field="newCategory" />
+        <button class="btn-primary" bindtap="onAddCategory">添加</button>
+      </view>
+      <view class="category-list">
+        <view class="category-item" wx:for="{{categories}}" wx:key="_id">
+          <text class="category-name">{{item.name}}</text>
+          <text class="action-btn delete" data-id="{{item._id}}" bindtap="onDeleteCategory">删除</text>
+        </view>
+      </view>
+    </view>
+    <view class="default-themes">
+      <view class="section-title">默认主题</view>
+      <view class="default-tag-list">
+        <text class="default-tag" wx:for="{{['自然','想象','生活','成长','书与学习','其他']}}" wx:key="index">{{item}}</text>
+      </view>
+    </view>
+  </scroll-view>
+
+  <!-- Tab 3: 数据统计 -->
+  <scroll-view scroll-y class="tab-content" wx:if="{{activeTab === 3}}">
+    <view class="stats-grid">
+      <view class="stats-card">
+        <text class="stats-number">{{stats.totalPoems || 0}}</text>
+        <text class="stats-label">诗歌总数</text>
+      </view>
+      <view class="stats-card">
+        <text class="stats-number">{{stats.totalLikes || 0}}</text>
+        <text class="stats-label">总点赞</text>
+      </view>
+      <view class="stats-card">
+        <text class="stats-number">{{stats.totalViews || 0}}</text>
+        <text class="stats-label">总浏览</text>
+      </view>
+      <view class="stats-card">
+        <text class="stats-number">{{stats.pendingComments || 0}}</text>
+        <text class="stats-label">待审评论</text>
+      </view>
+    </view>
+
+    <view class="stats-detail">
+      <view class="section-title">各年级诗歌数量</view>
+      <view class="grade-stats">
+        <view class="grade-bar-item">
+          <text>四年级</text>
+          <view class="grade-bar">
+            <view class="grade-bar-fill" style="width: {{stats.gradeStats && stats.gradeStats['四年级'] ? (stats.gradeStats['四年级'] / (stats.totalPoems || 1) * 100) : 0}}%"></view>
+          </view>
+          <text class="grade-count">{{stats.gradeStats && stats.gradeStats['四年级'] || 0}}</text>
+        </view>
+        <view class="grade-bar-item">
+          <text>五年级</text>
+          <view class="grade-bar">
+            <view class="grade-bar-fill" style="width: {{stats.gradeStats && stats.gradeStats['五年级'] ? (stats.gradeStats['五年级'] / (stats.totalPoems || 1) * 100) : 0}}%"></view>
+          </view>
+          <text class="grade-count">{{stats.gradeStats && stats.gradeStats['五年级'] || 0}}</text>
+        </view>
+        <view class="grade-bar-item">
+          <text>六年级</text>
+          <view class="grade-bar">
+            <view class="grade-bar-fill" style="width: {{stats.gradeStats && stats.gradeStats['六年级'] ? (stats.gradeStats['六年级'] / (stats.totalPoems || 1) * 100) : 0}}%"></view>
+          </view>
+          <text class="grade-count">{{stats.gradeStats && stats.gradeStats['六年级'] || 0}}</text>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+</view>

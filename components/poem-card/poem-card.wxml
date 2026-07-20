@@ -1,0 +1,20 @@
+<view class="poem-card" bindtap="onTap">
+  <view class="card-header">
+    <view class="card-title">{{poem.title}}</view>
+    <view class="card-author">
+      <text class="author-name">{{poem.author}}</text>
+      <text class="author-meta">{{poem.grade}}年级 · {{poem.age}}岁</text>
+    </view>
+  </view>
+  <view class="card-excerpt">{{poem.excerpt || ''}}</view>
+  <view class="card-footer">
+    <view class="card-tags">
+      <text class="tag tag-grade">{{poem.grade}}年级</text>
+      <text class="tag tag-theme">{{poem.theme}}</text>
+    </view>
+    <view class="card-stats">
+      <text class="stat-item">❤ {{poem.likes || 0}}</text>
+      <text class="stat-item">👁 {{poem.views || 0}}</text>
+    </view>
+  </view>
+</view>

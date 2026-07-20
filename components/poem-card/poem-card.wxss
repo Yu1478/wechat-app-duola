@@ -1,0 +1,94 @@
+.poem-card {
+  background: #FFFFFF;
+  border-radius: 24rpx;
+  padding: 32rpx;
+  margin-bottom: 20rpx;
+  box-shadow: 0 4rpx 20rpx rgba(0,0,0,0.06);
+  border: 2rpx solid rgba(245, 166, 35, 0.15);
+  transition: transform 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.poem-card:active {
+  transform: scale(0.98);
+}
+
+.poem-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6rpx;
+  background: linear-gradient(90deg, #F5A623, #D4A76A, #4A90D9);
+  opacity: 0.6;
+}
+
+.card-header {
+  margin-bottom: 16rpx;
+}
+
+.card-title {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #2D5016;
+  line-height: 1.4;
+  margin-bottom: 8rpx;
+  font-family: "STSong", "SimSun", "Noto Serif SC", serif;
+}
+
+.card-author {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.author-name {
+  font-size: 26rpx;
+  color: #666;
+  font-weight: 500;
+}
+
+.author-meta {
+  font-size: 22rpx;
+  color: #999;
+}
+
+.card-excerpt {
+  font-size: 26rpx;
+  color: #555;
+  line-height: 1.8;
+  margin-bottom: 20rpx;
+  padding: 16rpx 0;
+  border-top: 1rpx solid rgba(245, 166, 35, 0.1);
+  border-bottom: 1rpx solid rgba(245, 166, 35, 0.1);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-family: "STSong", "SimSun", "Noto Serif SC", serif;
+}
+
+.card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.card-tags {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  flex-wrap: wrap;
+}
+
+.card-stats {
+  display: flex;
+  gap: 16rpx;
+}
+
+.stat-item {
+  font-size: 22rpx;
+  color: #999;
+}

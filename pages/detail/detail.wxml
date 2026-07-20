@@ -1,0 +1,92 @@
+<!-- pages/detail/detail.wxml -->
+<navigation-bar title="诗歌详情" back="{{true}}" color="#2D5016" background="#FFF8E7"></navigation-bar>
+<scroll-view class="scrollarea" scroll-y enhanced show-scrollbar="{{false}}">
+
+  <view class="loading-spinner" wx:if="{{loading}}"></view>
+
+  <block wx:if="{{poem}}">
+    <!-- 诗歌主体 -->
+    <view class="poem-container">
+      <!-- 背景装饰 -->
+      <view class="poem-bg-deco">
+        <view class="deco-shell">🐚</view>
+        <view class="deco-star">⭐</view>
+      </view>
+
+      <!-- 标题 -->
+      <view class="poem-title">{{poem.title}}</view>
+
+      <!-- 作者信息 -->
+      <view class="poem-author-info">
+        <text class="poem-author">{{poem.author}}</text>
+        <text class="poem-meta">{{poem.grade}}年级 · {{poem.age}}岁</text>
+        <text class="poem-teacher" wx:if="{{poem.teacher}}">指导老师：{{poem.teacher}}</text>
+      </view>
+
+      <!-- 正文 -->
+      <view class="poem-body">
+        <text class="poem-content">{{poem.content}}</text>
+      </view>
+
+      <!-- 配图 -->
+      <view class="poem-image" wx:if="{{poem.imageUrl}}">
+        <image src="{{poem.imageUrl}}" mode="widthFix" lazy-load></image>
+      </view>
+
+      <!-- 主题标签 -->
+      <view class="poem-tags">
+        <text class="tag tag-grade">{{poem.grade}}</text>
+        <text class="tag tag-theme">{{poem.theme}}</text>
+      </view>
+
+      <!-- 互动栏 -->
+      <view class="interaction-bar">
+        <view class="like-btn {{liked ? 'liked' : ''}}" bindtap="toggleLike">
+          <text class="like-icon">{{liked ? '❤️' : '🤍'}}</text>
+          <text class="like-count">{{poem.likes || 0}}</text>
+        </view>
+        <view class="view-count">
+          <text>👁 {{poem.views || 0}}</text>
+        </view>
+        <button class="share-btn" open-type="share">
+          <text>📤 分享</text>
+        </button>
+        <!-- 朗读占位 -->
+        <view class="read-btn disabled">
+          <text>🎤 朗读</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 评论区域 -->
+    <view class="comments-section">
+      <view class="comments-header">
+        <text class="comments-title">💬 精选评论</text>
+        <text class="comments-count">{{comments.length}}条</text>
+      </view>
+
+      <!-- 评论列表 -->
+      <view class="comment-list">
+        <view class="comment-item" wx:for="{{comments}}" wx:key="_id">
+          <view class="comment-avatar">{{item.nickname ? item.nickname[0] : '匿'}}</view>
+          <view class="comment-body">
+            <view class="comment-nickname">{{item.nickname || '匿名用户'}}</view>
+            <view class="comment-content">{{item.content}}</view>
+            <view class="comment-time">{{item.createTime || ''}}</view>
+          </view>
+        </view>
+        <view class="empty-comments" wx:if="{{comments.length === 0}}">
+          <text>还没有评论，快来留下你的感受吧 🌊</text>
+        </view>
+      </view>
+
+      <!-- 评论输入框 -->
+      <view class="comment-input-bar safe-bottom">
+        <input class="comment-input" placeholder="写下你的感受…" value="{{commentText}}" bindinput="onCommentInput" maxlength="200" />
+        <button class="submit-comment {{!commentText.trim() || submitting ? 'disabled' : ''}}" bindtap="submitComment" disabled="{{!commentText.trim() || submitting}}">
+          {{submitting ? '提交中…' : '发送'}}
+        </button>
+      </view>
+    </view>
+  </block>
+</scroll-view>

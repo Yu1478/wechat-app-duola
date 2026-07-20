@@ -1,0 +1,61 @@
+<!-- pages/profile/profile.wxml -->
+<navigation-bar title="我的" back="{{false}}" color="#2D5016" background="#FFF8E7"></navigation-bar>
+<scroll-view class="scrollarea" scroll-y enhanced show-scrollbar="{{false}}">
+
+  <!-- 用户卡片 -->
+  <view class="profile-header">
+    <view class="avatar-wrap">
+      <view class="avatar-circle" wx:if="{{!avatarUrl}}">
+        <text class="avatar-text">{{nickname[0]}}</text>
+      </view>
+      <image class="avatar-image" wx:if="{{avatarUrl}}" src="{{avatarUrl}}" mode="aspectFill"></image>
+    </view>
+    <view class="profile-title" bindtap="onTitleTap">
+      <text class="nickname">{{nickname}}</text>
+      <text class="edit-hint">点击修改资料 ›</text>
+    </view>
+  </view>
+
+  <!-- 访客标识 -->
+  <view class="guest-badge">
+    <text>🌊 游客模式</text>
+  </view>
+
+  <!-- 数据统计 -->
+  <view class="stats-grid">
+    <view class="stat-card" bindtap="onViewLiked">
+      <text class="stat-num">{{likedCount}}</text>
+      <text class="stat-label">❤️ 点赞</text>
+    </view>
+    <view class="stat-card" bindtap="onViewComments">
+      <text class="stat-num">{{commentedCount}}</text>
+      <text class="stat-label">💬 评论</text>
+    </view>
+  </view>
+
+  <!-- 操作列表 -->
+  <view class="action-list">
+    <view class="action-item" bindtap="onEditProfile">
+      <text class="action-icon">✏️</text>
+      <text class="action-label">修改昵称</text>
+      <text class="action-arrow">›</text>
+    </view>
+    <view class="action-item" bindtap="onViewLiked">
+      <text class="action-icon">❤️</text>
+      <text class="action-label">我的点赞</text>
+      <text class="action-arrow">›</text>
+    </view>
+    <view class="action-item" bindtap="onViewComments">
+      <text class="action-icon">💬</text>
+      <text class="action-label">我的评论</text>
+      <text class="action-arrow">›</text>
+    </view>
+  </view>
+
+  <!-- 底部提示 -->
+  <view class="profile-footer">
+    <wave-bg height="60"></wave-bg>
+    <text class="footer-hint">三岔河镇朵腊河底寄宿制学校</text>
+    <text class="footer-hint-sub">连续点击上方标题5次进入管理后台</text>
+  </view>
+</scroll-view>

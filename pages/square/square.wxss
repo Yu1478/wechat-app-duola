@@ -1,0 +1,148 @@
+/** pages/square/square.wxss **/
+page {
+  background: #FFF8E7;
+}
+
+.page-wrap {
+  padding-top: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 筛选栏 */
+.filter-bar {
+  padding: 20rpx 30rpx;
+  background: #FFF8E7;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.filter-search {
+  margin-bottom: 16rpx;
+}
+
+.filter-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.filter-btn {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  background: #FFFFFF;
+  padding: 12rpx 24rpx;
+  border-radius: 30rpx;
+  font-size: 24rpx;
+  color: #666;
+  box-shadow: 0 2rpx 10rpx rgba(0,0,0,0.04);
+}
+
+.filter-arrow {
+  font-size: 18rpx;
+  color: #999;
+}
+
+.sort-row {
+  display: flex;
+  gap: 4rpx;
+  background: #FFFFFF;
+  border-radius: 30rpx;
+  padding: 4rpx;
+  box-shadow: 0 2rpx 10rpx rgba(0,0,0,0.04);
+}
+
+.sort-btn {
+  padding: 10rpx 24rpx;
+  font-size: 24rpx;
+  color: #999;
+  border-radius: 26rpx;
+}
+
+.sort-btn.active {
+  background: linear-gradient(135deg, #F5A623, #E8922C);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* 筛选面板 */
+.filter-panel {
+  background: #FFFFFF;
+  margin: 0 30rpx 20rpx;
+  border-radius: 20rpx;
+  padding: 24rpx;
+  box-shadow: 0 4rpx 20rpx rgba(0,0,0,0.06);
+}
+
+.filter-group {
+  margin-bottom: 20rpx;
+}
+
+.filter-group:last-child {
+  margin-bottom: 0;
+}
+
+.filter-group-title {
+  font-size: 24rpx;
+  color: #2D5016;
+  font-weight: 600;
+  margin-bottom: 12rpx;
+  display: block;
+}
+
+.filter-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.filter-option {
+  padding: 10rpx 24rpx;
+  font-size: 24rpx;
+  color: #666;
+  background: #F5F5F0;
+  border-radius: 20rpx;
+}
+
+.filter-option.active {
+  background: #2D5016;
+  color: #fff;
+}
+
+/* 诗歌列表 */
+.poem-list {
+  flex: 1;
+  padding: 0 30rpx 30rpx;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.load-more {
+  text-align: center;
+  padding: 30rpx 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.load-more text {
+  font-size: 24rpx;
+  color: #ccc;
+}
+
+.load-more.end text {
+  font-family: "STSong", "SimSun", "Noto Serif SC", serif;
+  color: #ddd;
+}
+
+.empty-tip {
+  text-align: center;
+  padding: 80rpx 0;
+  color: #ccc;
+  font-size: 28rpx;
+  font-family: "STSong", "SimSun", "Noto Serif SC", serif;
+}
