@@ -2,12 +2,18 @@
 <navigation-bar title="管理后台" back="{{true}}" color="#2D5016" background="#FFF8E7"></navigation-bar>
 
 <view class="page-wrap">
+  <!-- 管理员信息栏 -->
+  <view class="admin-info-bar">
+    <text class="admin-info-text">👤 {{adminName}} ({{adminRole === 'super_admin' ? '超级管理员' : '管理员'}})</text>
+    <text class="logout-btn" bindtap="onLogout">退出</text>
+  </view>
+
   <!-- Tab导航 -->
   <view class="admin-tabs">
     <view class="tab-item {{activeTab === 0 ? 'active' : ''}}" data-index="0" bindtap="switchTab">诗歌管理</view>
     <view class="tab-item {{activeTab === 1 ? 'active' : ''}}" data-index="1" bindtap="switchTab">评论审核</view>
-    <view class="tab-item {{activeTab === 2 ? 'active' : ''}}" data-index="2" bindtap="switchTab">分类管理</view>
-    <view class="tab-item {{activeTab === 3 ? 'active' : ''}}" data-index="3" bindtap="switchTab">数据统计</view>
+    <view class="tab-item {{activeTab === 2 ? 'active' : ''}}" data-index="2" bindtap="switchTab">数据统计</view>
+    <view class="tab-item {{activeTab === 3 ? 'active' : ''}}" data-index="3" bindtap="switchTab" wx:if="{{adminRole === 'super_admin'}}">管理员</view>
   </view>
 
   <!-- Tab 0: 诗歌管理 -->
@@ -15,7 +21,6 @@
     <view class="admin-header">
       <button class="btn-primary" bindtap="onNewPoem">＋ 发布新诗</button>
     </view>
-
     <view class="admin-list">
       <view class="admin-poem-item" wx:for="{{poems}}" wx:key="_id">
         <view class="admin-poem-info">
@@ -40,7 +45,6 @@
     <view class="editor-panel" wx:if="{{showEditor}}">
       <scroll-view scroll-y class="editor-scroll">
         <view class="editor-title">{{isEditing ? '编辑诗歌' : '发布新诗'}}</view>
-
         <view class="form-group">
           <text class="form-label">标题 *</text>
           <input class="form-input" placeholder="诗歌标题" value="{{form.title}}" data-field="title" bindinput="onFormChange" />
@@ -76,7 +80,7 @@
           <textarea class="form-textarea" placeholder="输入诗歌正文..." value="{{form.content}}" data-field="content" bindinput="onFormChange" maxlength="3000" />
         </view>
         <view class="form-group">
-          <text class="form-label">配图</text>
+          <text class="form-label">配图（需先填标题和作者）</text>
           <view class="upload-area" bindtap="onImageUpload">
             <image wx:if="{{form.imageUrl}}" src="{{form.imageUrl}}" mode="aspectFill" class="preview-image"></image>
             <text wx:else>点击上传配图</text>
@@ -123,74 +127,61 @@
     </view>
   </scroll-view>
 
-  <!-- Tab 2: 分类管理 -->
+  <!-- Tab 2: 数据统计 -->
   <scroll-view scroll-y class="tab-content" wx:if="{{activeTab === 2}}">
-    <view class="category-manager">
-      <view class="add-category-row">
-        <input class="form-input" placeholder="新分类名称" value="{{newCategory}}" bindinput="onCategoryInput" />
-        <button class="btn-primary" bindtap="onAddCategory">添加</button>
-      </view>
-      <view class="category-list">
-        <view class="category-item" wx:for="{{categories}}" wx:key="_id">
-          <text class="category-name">{{item.name}}</text>
-          <text class="action-btn delete" data-id="{{item._id}}" bindtap="onDeleteCategory">删除</text>
-        </view>
-      </view>
-    </view>
-    <view class="default-themes">
-      <view class="section-title">默认主题</view>
-      <view class="default-tag-list">
-        <text class="default-tag" wx:for="{{['自然','想象','生活','成长','书与学习','其他']}}" wx:key="index">{{item}}</text>
-      </view>
+    <view class="stats-grid">
+      <view class="stats-card"><text class="stats-number">{{stats.totalPoems || 0}}</text><text class="stats-label">诗歌总数</text></view>
+      <view class="stats-card"><text class="stats-number">{{stats.totalLikes || 0}}</text><text class="stats-label">总点赞</text></view>
+      <view class="stats-card"><text class="stats-number">{{stats.totalViews || 0}}</text><text class="stats-label">总浏览</text></view>
+      <view class="stats-card"><text class="stats-number">{{stats.pendingComments || 0}}</text><text class="stats-label">待审评论</text></view>
     </view>
   </scroll-view>
 
-  <!-- Tab 3: 数据统计 -->
-  <scroll-view scroll-y class="tab-content" wx:if="{{activeTab === 3}}">
-    <view class="stats-grid">
-      <view class="stats-card">
-        <text class="stats-number">{{stats.totalPoems || 0}}</text>
-        <text class="stats-label">诗歌总数</text>
-      </view>
-      <view class="stats-card">
-        <text class="stats-number">{{stats.totalLikes || 0}}</text>
-        <text class="stats-label">总点赞</text>
-      </view>
-      <view class="stats-card">
-        <text class="stats-number">{{stats.totalViews || 0}}</text>
-        <text class="stats-label">总浏览</text>
-      </view>
-      <view class="stats-card">
-        <text class="stats-number">{{stats.pendingComments || 0}}</text>
-        <text class="stats-label">待审评论</text>
+  <!-- Tab 3: 管理员管理（仅超管） -->
+  <scroll-view scroll-y class="tab-content" wx:if="{{activeTab === 3 && adminRole === 'super_admin'}}">
+    <view class="admin-header">
+      <button class="btn-primary" bindtap="onNewAdmin">＋ 添加管理员</button>
+    </view>
+    <view class="admin-list">
+      <view class="admin-poem-item" wx:for="{{admins}}" wx:key="_id">
+        <view class="admin-poem-info">
+          <view class="admin-poem-title">
+            {{item.name}}
+            <text class="recommend-badge" wx:if="{{item.role === 'super_admin'}}">超管</text>
+          </view>
+          <view class="admin-poem-meta">角色: {{item.role === 'super_admin' ? '超级管理员' : '管理员'}} · 创建: {{item.createdAt}}</view>
+        </view>
+        <view class="admin-poem-actions">
+          <text class="action-btn edit" data-id="{{item._id}}" bindtap="onEditAdmin">编辑</text>
+          <text class="action-btn delete" data-id="{{item._id}}" bindtap="onDeleteAdmin" wx:if="{{item.role !== 'super_admin'}}">删除</text>
+        </view>
       </view>
     </view>
 
-    <view class="stats-detail">
-      <view class="section-title">各年级诗歌数量</view>
-      <view class="grade-stats">
-        <view class="grade-bar-item">
-          <text>四年级</text>
-          <view class="grade-bar">
-            <view class="grade-bar-fill" style="width: {{stats.gradeStats && stats.gradeStats['四年级'] ? (stats.gradeStats['四年级'] / (stats.totalPoems || 1) * 100) : 0}}%"></view>
-          </view>
-          <text class="grade-count">{{stats.gradeStats && stats.gradeStats['四年级'] || 0}}</text>
+    <!-- 管理员编辑弹窗 -->
+    <view class="editor-overlay" wx:if="{{showAdminEditor}}" bindtap="cancelAdminEdit"></view>
+    <view class="editor-panel" wx:if="{{showAdminEditor}}" style="height: 50vh;">
+      <scroll-view scroll-y class="editor-scroll">
+        <view class="editor-title">{{editingAdminId ? '编辑管理员' : '添加管理员'}}</view>
+        <view class="form-group">
+          <text class="form-label">名称 *</text>
+          <input class="form-input" placeholder="管理员名称" value="{{adminForm.name}}" data-field="name" bindinput="onAdminFormChange" />
         </view>
-        <view class="grade-bar-item">
-          <text>五年级</text>
-          <view class="grade-bar">
-            <view class="grade-bar-fill" style="width: {{stats.gradeStats && stats.gradeStats['五年级'] ? (stats.gradeStats['五年级'] / (stats.totalPoems || 1) * 100) : 0}}%"></view>
-          </view>
-          <text class="grade-count">{{stats.gradeStats && stats.gradeStats['五年级'] || 0}}</text>
+        <view class="form-group">
+          <text class="form-label">{{editingAdminId ? '新密码（留空不修改）' : '密码 *'}}</text>
+          <input class="form-input" type="password" placeholder="管理员密码" value="{{adminForm.password}}" data-field="password" bindinput="onAdminFormChange" />
         </view>
-        <view class="grade-bar-item">
-          <text>六年级</text>
-          <view class="grade-bar">
-            <view class="grade-bar-fill" style="width: {{stats.gradeStats && stats.gradeStats['六年级'] ? (stats.gradeStats['六年级'] / (stats.totalPoems || 1) * 100) : 0}}%"></view>
-          </view>
-          <text class="grade-count">{{stats.gradeStats && stats.gradeStats['六年级'] || 0}}</text>
+        <view class="form-group">
+          <text class="form-label">角色</text>
+          <picker mode="selector" range="{{['超级管理员','管理员']}}" value="{{adminForm.role === 'super_admin' ? 0 : 1}}" bindchange="onAdminRoleChange">
+            <view class="form-input picker">{{adminForm.role === 'super_admin' ? '超级管理员' : '管理员'}}</view>
+          </picker>
         </view>
-      </view>
+        <view class="editor-actions">
+          <button class="cancel-btn" bindtap="cancelAdminEdit">取消</button>
+          <button class="save-btn" bindtap="onSaveAdmin">保存</button>
+        </view>
+      </scroll-view>
     </view>
   </scroll-view>
 </view>

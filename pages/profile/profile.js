@@ -55,6 +55,8 @@ Page({
           }).then(r => {
             wx.hideLoading()
             if (r.result && r.result.success) {
+              wx.setStorageSync('adminRole', r.result.role)
+              wx.setStorageSync('adminName', r.result.name)
               wx.navigateTo({ url: '/pages/admin/admin' })
             } else {
               wx.showToast({ title: '密码错误', icon: 'none' })

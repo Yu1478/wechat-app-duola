@@ -127,19 +127,23 @@ page {
   margin-bottom: 8rpx;
 }
 
-.podium-rank {
-  font-size: 20rpx;
-  color: #fff;
-  background: #ccc;
-  width: 36rpx;
-  height: 36rpx;
+.podium-rank-badge {
+  width: 56rpx;
+  height: 56rpx;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 8rpx;
-  font-weight: 700;
+  font-size: 28rpx;
+  font-weight: 800;
+  margin-bottom: 12rpx;
+  color: #fff;
+  box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.15);
 }
+
+.gold .podium-rank-badge { background: linear-gradient(135deg, #FFD700, #FFA000); color: #8B6914; }
+.silver .podium-rank-badge { background: linear-gradient(135deg, #E8E8E8, #BDBDBD); color: #555; }
+.bronze .podium-rank-badge { background: linear-gradient(135deg, #D4A76A, #A0522D); color: #fff; }
 
 .podium-title {
   font-size: 24rpx;
@@ -186,10 +190,6 @@ page {
   height: 90rpx;
   background: linear-gradient(180deg, #D4A76A, #A0522D);
 }
-
-.gold .podium-rank { background: #FFD700; color: #8B6914; }
-.silver .podium-rank { background: #C0C0C0; color: #555; }
-.bronze .podium-rank { background: #CD7F32; color: #fff; }
 
 .gold .podium-title { color: #B8860B; }
 
