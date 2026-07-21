@@ -30,8 +30,7 @@
     <view class="podium" wx:if="{{topPoems.length >= 3}}">
       <!-- 第2名 银 -->
       <view class="podium-item silver" data-id="{{topPoems[1]._id}}" bindtap="onPoemTap">
-        <view class="podium-medal">🥈</view>
-        <view class="podium-rank">2</view>
+        <view class="podium-rank-badge">2</view>
         <view class="podium-title">{{topPoems[1].title}}</view>
         <view class="podium-author">{{topPoems[1].author}}</view>
         <view class="podium-likes">❤ {{topPoems[1].likes || 0}}</view>
@@ -39,8 +38,7 @@
       </view>
       <!-- 第1名 金 -->
       <view class="podium-item gold" data-id="{{topPoems[0]._id}}" bindtap="onPoemTap">
-        <view class="podium-medal">🥇</view>
-        <view class="podium-rank">1</view>
+        <view class="podium-rank-badge">1</view>
         <view class="podium-title">{{topPoems[0].title}}</view>
         <view class="podium-author">{{topPoems[0].author}}</view>
         <view class="podium-likes">❤ {{topPoems[0].likes || 0}}</view>
@@ -48,8 +46,7 @@
       </view>
       <!-- 第3名 铜 -->
       <view class="podium-item bronze" data-id="{{topPoems[2]._id}}" bindtap="onPoemTap">
-        <view class="podium-medal">🥉</view>
-        <view class="podium-rank">3</view>
+        <view class="podium-rank-badge">3</view>
         <view class="podium-title">{{topPoems[2].title}}</view>
         <view class="podium-author">{{topPoems[2].author}}</view>
         <view class="podium-likes">❤ {{topPoems[2].likes || 0}}</view>

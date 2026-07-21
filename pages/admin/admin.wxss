@@ -7,6 +7,32 @@ page {
   min-height: 100vh;
 }
 
+/* 管理员信息栏 */
+.admin-info-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16rpx 30rpx;
+  background: #FFFFFF;
+  border-bottom: 2rpx solid #f0f0e8;
+}
+
+.admin-info-text {
+  font-size: 24rpx;
+  color: #666;
+}
+
+.logout-btn {
+  font-size: 24rpx;
+  color: #F5A623;
+  font-weight: 600;
+  padding: 8rpx 20rpx;
+}
+
+.logout-btn:active {
+  opacity: 0.7;
+}
+
 /* Tabs */
 .admin-tabs {
   display: flex;

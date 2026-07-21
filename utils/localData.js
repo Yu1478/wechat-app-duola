@@ -24,6 +24,25 @@ const poems = [
   { _id:'20', title:'大人的烦恼', author:'王晓娟', grade:'五年级', age:10, teacher:'邵莹婷', theme:'生活', content:'大人的烦恼\n像一座大山\n压得他们喘不过气\n可是\n他们还是笑着\n把最好的留给我们', likes:11, views:75, recommended:true, status:'published', imageUrl:'' },
 ]
 
+// 相关性评分
+function relevanceScore(text, keyword) {
+  if (!text || !keyword) return 0
+  const t = text.toLowerCase()
+  const k = keyword.toLowerCase()
+  if (t === k) return 100
+  if (t.includes(k)) return 80 + Math.min(k.length * 5, 20)
+  let maxConsecutive = 0, consecutive = 0
+  for (let i = 0; i < t.length; i++) {
+    if (t[i] === k[consecutive % k.length]) { consecutive++; maxConsecutive = Math.max(maxConsecutive, consecutive) }
+    else { consecutive = 0 }
+  }
+  if (maxConsecutive >= 3) return 60 + Math.min(maxConsecutive * 3, 20)
+  if (maxConsecutive >= 2) return 40 + maxConsecutive * 5
+  let matchCount = 0
+  for (const ch of k) { if (t.includes(ch)) matchCount++ }
+  return matchCount * 10
+}
+
 // 模拟云函数调用
 function callLocal(name, data) {
   return new Promise((resolve) => {
@@ -35,8 +54,10 @@ function callLocal(name, data) {
         if (data.grade) result = result.filter(p => p.grade === data.grade)
         if (data.theme) result = result.filter(p => p.theme === data.theme)
         if (data.keyword) {
-          const kw = data.keyword.toLowerCase()
-          result = result.filter(p => p.title.toLowerCase().includes(kw) || p.author.toLowerCase().includes(kw))
+          const kw = data.keyword
+          result = result.filter(p => p.title.toLowerCase().includes(kw.toLowerCase()) || p.author.toLowerCase().includes(kw.toLowerCase()))
+          result = result.map(p => ({ ...p, _score: Math.max(relevanceScore(p.title, kw), relevanceScore(p.author, kw)) }))
+          result.sort((a,b) => b._score - a._score)
         }
         const page = data.page || 1
         const limit = data.limit || 10
