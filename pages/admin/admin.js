@@ -83,6 +83,9 @@ Page({
     const value = e.detail.value
     this.setData({ [`form.${field}`]: value })
   },
+  onCategoryInput(e) {
+    this.setData({ newCategory: e.detail.value })
+  },
   onSwitchChange(e) {
     const field = e.currentTarget.dataset.field
     this.setData({ [`form.${field}`]: e.detail.value })

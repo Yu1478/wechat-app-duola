@@ -48,9 +48,6 @@
         <view class="view-count">
           <text>👁 {{poem.views || 0}}</text>
         </view>
-        <button class="share-btn" open-type="share">
-          <text>📤 分享</text>
-        </button>
         <!-- 朗读占位 -->
         <view class="read-btn disabled">
           <text>🎤 朗读</text>
@@ -90,3 +87,5 @@
     </view>
   </block>
 </scroll-view>
+<!-- 分享按钮放在 scroll-view 外（button open-type 不能在 scroll-view 内） -->
+<button class="share-float-btn" open-type="share" wx:if="{{poem}}">📤 分享这首诗</button>

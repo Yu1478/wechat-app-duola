@@ -1,27 +1,6 @@
-# Windows
-[Dd]esktop.ini
-Thumbs.db
-$RECYCLE.BIN/
-
-# macOS
-.DS_Store
-.fseventsd
-.Spotlight-V100
-.TemporaryItems
-.Trashes
-
-# Node.js
 node_modules/
-
-# 大文件（图片走云存储，不打包）
-*.png
-!images/*.png
-*.jpg
-*.jpeg
-*.gif
-*.mp3
-*.wav
-*.mp4
-*.docx
-*.pdf
-诗歌配图/
+cloudfunctions/*/node_modules/
+cloudfunctions/*/package-lock.json
+*.jsonl
+scripts/poems-full.json
+scripts/import-to-cloud.js

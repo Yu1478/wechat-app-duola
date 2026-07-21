@@ -1,5 +1,6 @@
 // pages/square/square.js
 const app = getApp()
+const { callLocal } = require('../../utils/localData')
 let pageNum = 1
 const PAGE_SIZE = 10
 
@@ -62,7 +63,8 @@ Page({
       theme: this.data.selectedTheme === '全部' ? '' : this.data.selectedTheme
     }
 
-    wx.cloud.callFunction({
+    const call = wx.cloud ? wx.cloud.callFunction : callLocal
+    call({
       name: 'getPoems',
       data: params
     }).then(res => {

@@ -1,5 +1,6 @@
 /** 全局样式 - 诗歌海滩 **/
-@import url('./styles/iconfont.wxss');
+@import './styles/iconfont.wxss';
+@import './styles/global.wxss';
 
 page {
   height: 100vh;
