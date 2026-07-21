@@ -22,7 +22,7 @@ App({
     }
     try {
       wx.cloud.init({
-        env: 'duola-poetry-4gi2w',
+        env: 'cloud1-d6g09xgogc2c9f940',
         traceUser: true
       })
       this.globalData.cloudReady = true
