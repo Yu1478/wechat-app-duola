@@ -141,6 +141,17 @@ page {
   background: #F9F9F5;
 }
 
+.action-item.admin-entry {
+  border-top: 2rpx dashed rgba(245,166,35,0.2);
+  margin-top: 8rpx;
+  padding-top: 28rpx;
+}
+
+.action-item.admin-entry .action-label {
+  color: #D4A76A;
+  font-size: 26rpx;
+}
+
 .action-icon {
   font-size: 32rpx;
   margin-right: 20rpx;
