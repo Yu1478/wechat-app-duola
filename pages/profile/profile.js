@@ -6,9 +6,7 @@ Page({
     nickname: '小诗人',
     avatarUrl: '',
     likedCount: 0,
-    commentedCount: 0,
-    tapCount: 0,
-    showEntryHint: false
+    commentedCount: 0
   },
   onShow() {
     const liked = app.globalData.likedPoems || []
@@ -19,17 +17,8 @@ Page({
       likedCount: liked.length,
       commentedCount: comments.length,
       nickname,
-      avatarUrl,
-      tapCount: 0
+      avatarUrl
     })
-  },
-  onTitleTap() {
-    let count = this.data.tapCount + 1
-    this.setData({ tapCount: count })
-    if (count >= 5) {
-      this.setData({ tapCount: 0 })
-      wx.navigateTo({ url: '/pages/admin/login' })
-    }
   },
   onEditProfile() {
     wx.showModal({
@@ -46,8 +35,39 @@ Page({
       }
     })
   },
+  onAdminEntry() {
+    wx.showModal({
+      title: '管理员登录',
+      content: '请输入管理员密码',
+      editable: true,
+      placeholderText: '请输入密码',
+      success: (res) => {
+        if (res.confirm && res.content) {
+          const password = res.content.trim()
+          if (!password) {
+            wx.showToast({ title: '请输入密码', icon: 'none' })
+            return
+          }
+          wx.showLoading({ title: '验证中...' })
+          wx.cloud.callFunction({
+            name: 'adminVerify',
+            data: { password }
+          }).then(r => {
+            wx.hideLoading()
+            if (r.result && r.result.success) {
+              wx.navigateTo({ url: '/pages/admin/admin' })
+            } else {
+              wx.showToast({ title: '密码错误', icon: 'none' })
+            }
+          }).catch(() => {
+            wx.hideLoading()
+            wx.showToast({ title: '验证失败，请检查云开发', icon: 'none' })
+          })
+        }
+      }
+    })
+  },
   onViewLiked() {
-    // 显示点赞过的诗歌 (通过全局数据查询)
     const likedIds = app.globalData.likedPoems || []
     if (likedIds.length === 0) {
       wx.showToast({ title: '还没有点赞过诗歌', icon: 'none' })

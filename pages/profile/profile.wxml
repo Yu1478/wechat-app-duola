@@ -10,9 +10,9 @@
       </view>
       <image class="avatar-image" wx:if="{{avatarUrl}}" src="{{avatarUrl}}" mode="aspectFill"></image>
     </view>
-    <view class="profile-title" bindtap="onTitleTap">
+    <view class="profile-title">
       <text class="nickname">{{nickname}}</text>
-      <text class="edit-hint">点击修改资料 ›</text>
+      <text class="edit-hint" bindtap="onEditProfile">点击修改资料 ›</text>
     </view>
   </view>
 
@@ -50,12 +50,16 @@
       <text class="action-label">我的评论</text>
       <text class="action-arrow">›</text>
     </view>
+    <view class="action-item admin-entry" bindtap="onAdminEntry">
+      <text class="action-icon">🔐</text>
+      <text class="action-label">管理后台</text>
+      <text class="action-arrow">›</text>
+    </view>
   </view>
 
-  <!-- 底部提示 -->
+  <!-- 底部 -->
   <view class="profile-footer">
     <wave-bg height="60"></wave-bg>
     <text class="footer-hint">三岔河镇朵腊河底寄宿制学校</text>
-    <text class="footer-hint-sub">连续点击上方标题5次进入管理后台</text>
   </view>
 </scroll-view>

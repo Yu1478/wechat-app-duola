@@ -5,15 +5,15 @@ const { callLocal } = require('../../utils/localData')
 Page({
   data: {
     searchKeyword: '',
-    bannerPoems: [],
+    topPoems: [],      // 点赞 top3 领奖台
     latestPoems: [],
     grades: ['四年级', '五年级', '六年级'],
     themes: ['自然', '想象', '生活', '成长', '书与学习', '其他'],
-    currentBanner: 0,
-    loading: true
+    loading: true,
+    searchFocus: false
   },
   onLoad() {
-    this.loadBannerPoems()
+    this.loadTopPoems()
     this.loadLatestPoems()
   },
   onShow() {
@@ -21,14 +21,14 @@ Page({
       this.loadLatestPoems()
     }
   },
-  loadBannerPoems() {
+  loadTopPoems() {
     const call = wx.cloud ? wx.cloud.callFunction : callLocal
     call({
       name: 'getPoems',
-      data: { action: 'recommended', limit: 5 }
+      data: { action: 'hot', limit: 3 }
     }).then(res => {
       if (res.result && res.result.data) {
-        this.setData({ bannerPoems: res.result.data })
+        this.setData({ topPoems: res.result.data })
       }
     }).catch(() => {})
   },
@@ -50,6 +50,12 @@ Page({
   onSearchInput(e) {
     this.setData({ searchKeyword: e.detail.value })
   },
+  onSearchFocus() {
+    this.setData({ searchFocus: true })
+  },
+  onSearchBlur() {
+    this.setData({ searchFocus: false })
+  },
   onSearch() {
     const keyword = this.data.searchKeyword.trim()
     if (!keyword) return
@@ -57,10 +63,10 @@ Page({
       url: `/pages/square/square?keyword=${encodeURIComponent(keyword)}`
     })
   },
-  onBannerChange(e) {
-    this.setData({ currentBanner: e.detail.current })
+  onClearSearch() {
+    this.setData({ searchKeyword: '' })
   },
-  onBannerTap(e) {
+  onPoemTap(e) {
     const id = e.currentTarget.dataset.id
     if (id) {
       wx.navigateTo({ url: `/pages/detail/detail?id=${id}` })

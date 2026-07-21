@@ -13,34 +13,63 @@
 
     <!-- 搜索栏 -->
     <view class="search-bar-wrap">
-      <view class="search-box">
+      <view class="search-box {{searchFocus ? 'focus' : ''}}">
         <image class="search-icon" src="/images/search.png" mode="aspectFit"></image>
-        <input placeholder="搜索诗歌标题或作者…" value="{{searchKeyword}}" bindinput="onSearchInput" bindconfirm="onSearch" confirm-type="search" />
+        <input placeholder="搜索诗歌标题或作者…" value="{{searchKeyword}}" bindinput="onSearchInput" bindconfirm="onSearch" bindfocus="onSearchFocus" bindblur="onSearchBlur" confirm-type="search" />
+        <view class="search-clear" wx:if="{{searchKeyword}}" bindtap="onClearSearch">✕</view>
       </view>
     </view>
   </view>
 
-  <!-- 推荐轮播 -->
+  <!-- 领奖台：点赞 TOP3 -->
   <view class="section">
     <view class="section-title-wrap">
-      <text class="section-title">✨ 精选推荐</text>
+      <text class="section-title">🏆 诗歌之星</text>
+      <text class="section-subtitle">点赞最多的三首诗</text>
     </view>
-    <swiper class="banner-swiper" autoplay interval="4000" circular indicator-dots indicator-color="rgba(45,80,22,0.2)" indicator-active-color="#2D5016" bindchange="onBannerChange">
-      <swiper-item wx:for="{{bannerPoems}}" wx:key="_id">
-        <view class="banner-card" data-id="{{item._id}}" bindtap="onBannerTap">
-          <view class="banner-content">
-            <view class="banner-title">{{item.title}}</view>
-            <view class="banner-author">{{item.author}} · {{item.grade}}年级</view>
-            <view class="banner-excerpt">{{item.excerpt || ''}}</view>
-            <view class="banner-tags">
-              <text class="tag tag-grade">{{item.grade}}</text>
-              <text class="tag tag-theme">{{item.theme}}</text>
+    <view class="podium" wx:if="{{topPoems.length >= 3}}">
+      <!-- 第2名 银 -->
+      <view class="podium-item silver" data-id="{{topPoems[1]._id}}" bindtap="onPoemTap">
+        <view class="podium-medal">🥈</view>
+        <view class="podium-rank">2</view>
+        <view class="podium-title">{{topPoems[1].title}}</view>
+        <view class="podium-author">{{topPoems[1].author}}</view>
+        <view class="podium-likes">❤ {{topPoems[1].likes || 0}}</view>
+        <view class="podium-bar bar-silver"></view>
+      </view>
+      <!-- 第1名 金 -->
+      <view class="podium-item gold" data-id="{{topPoems[0]._id}}" bindtap="onPoemTap">
+        <view class="podium-medal">🥇</view>
+        <view class="podium-rank">1</view>
+        <view class="podium-title">{{topPoems[0].title}}</view>
+        <view class="podium-author">{{topPoems[0].author}}</view>
+        <view class="podium-likes">❤ {{topPoems[0].likes || 0}}</view>
+        <view class="podium-bar bar-gold"></view>
+      </view>
+      <!-- 第3名 铜 -->
+      <view class="podium-item bronze" data-id="{{topPoems[2]._id}}" bindtap="onPoemTap">
+        <view class="podium-medal">🥉</view>
+        <view class="podium-rank">3</view>
+        <view class="podium-title">{{topPoems[2].title}}</view>
+        <view class="podium-author">{{topPoems[2].author}}</view>
+        <view class="podium-likes">❤ {{topPoems[2].likes || 0}}</view>
+        <view class="podium-bar bar-bronze"></view>
+      </view>
+    </view>
+    <!-- 不足3首时用轮播兜底 -->
+    <view class="podium-empty" wx:else>
+      <swiper class="banner-swiper" autoplay interval="4000" circular indicator-dots indicator-color="rgba(45,80,22,0.2)" indicator-active-color="#2D5016">
+        <swiper-item wx:for="{{topPoems}}" wx:key="_id">
+          <view class="banner-card" data-id="{{item._id}}" bindtap="onPoemTap">
+            <view class="banner-content">
+              <view class="banner-title">{{item.title}}</view>
+              <view class="banner-author">{{item.author}} · {{item.grade}}年级</view>
+              <view class="banner-excerpt">{{item.excerpt || ''}}</view>
             </view>
           </view>
-          <view class="banner-decoration">🌊</view>
-        </view>
-      </swiper-item>
-    </swiper>
+        </swiper-item>
+      </swiper>
+    </view>
   </view>
 
   <!-- 分类入口 -->
