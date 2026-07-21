@@ -1,5 +1,6 @@
 // pages/index/index.js
 const app = getApp()
+const { callLocal } = require('../../utils/localData')
 
 Page({
   data: {
@@ -21,17 +22,19 @@ Page({
     }
   },
   loadBannerPoems() {
-    wx.cloud.callFunction({
+    const call = wx.cloud ? wx.cloud.callFunction : callLocal
+    call({
       name: 'getPoems',
       data: { action: 'recommended', limit: 5 }
     }).then(res => {
       if (res.result && res.result.data) {
         this.setData({ bannerPoems: res.result.data })
       }
-    })
+    }).catch(() => {})
   },
   loadLatestPoems() {
-    wx.cloud.callFunction({
+    const call = wx.cloud ? wx.cloud.callFunction : callLocal
+    call({
       name: 'getPoems',
       data: { action: 'latest', limit: 10 }
     }).then(res => {

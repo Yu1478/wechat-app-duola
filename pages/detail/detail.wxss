@@ -313,3 +313,24 @@ page {
   background: #ddd;
   color: #999;
 }
+
+/* 分享浮动按钮 */
+.share-float-btn {
+  position: fixed;
+  bottom: 140rpx;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(135deg, #F5A623, #E8922C);
+  color: #fff;
+  font-size: 26rpx;
+  font-weight: 600;
+  padding: 16rpx 48rpx;
+  border-radius: 40rpx;
+  border: none;
+  box-shadow: 0 4rpx 20rpx rgba(245,166,35,0.3);
+  z-index: 99;
+}
+
+.share-float-btn:active {
+  opacity: 0.85;
+}

@@ -1,5 +1,3 @@
-const cloudUtil = require('./utils/cloud');
-
 App({
   globalData: {
     poems: [],
@@ -7,49 +5,63 @@ App({
       nickname: '游客',
       avatar: '/images/default-avatar.png'
     },
-    likedPoems: [],    // 本地已点赞诗歌ID列表
-    adminLoggedIn: false
+    likedPoems: [],
+    adminLoggedIn: false,
+    cloudReady: false
   },
 
   onLaunch() {
-    // 初始化云环境
-    cloudUtil.init();
-    // 加载本地点赞记录
-    this.loadLikedPoems();
+    this.loadLikedPoems()
+    this.initCloud()
+  },
+
+  initCloud() {
+    if (!wx.cloud) {
+      console.log('当前环境不支持云开发，使用本地数据')
+      return
+    }
+    try {
+      wx.cloud.init({
+        env: 'duola-poetry-4gi2w',
+        traceUser: true
+      })
+      this.globalData.cloudReady = true
+    } catch (e) {
+      console.log('云开发初始化失败，使用本地数据', e)
+    }
   },
 
   loadLikedPoems() {
-    const liked = wx.getStorageSync('likedPoems') || [];
-    this.globalData.likedPoems = liked;
+    const liked = wx.getStorageSync('likedPoems') || []
+    this.globalData.likedPoems = liked
   },
 
   saveLikedPoems() {
-    wx.setStorageSync('likedPoems', this.globalData.likedPoems);
+    wx.setStorageSync('likedPoems', this.globalData.likedPoems)
   },
 
   toggleLike(poemId) {
-    const liked = this.globalData.likedPoems;
-    const idx = liked.indexOf(poemId);
+    const liked = this.globalData.likedPoems
+    const idx = liked.indexOf(poemId)
     if (idx > -1) {
-      liked.splice(idx, 1);
-      this.saveLikedPoems();
-      return false;
+      liked.splice(idx, 1)
+      this.saveLikedPoems()
+      return false
     } else {
-      liked.push(poemId);
-      this.saveLikedPoems();
-      return true;
+      liked.push(poemId)
+      this.saveLikedPoems()
+      return true
     }
   },
 
   isLiked(poemId) {
-    return this.globalData.likedPoems.indexOf(poemId) > -1;
+    return this.globalData.likedPoems.indexOf(poemId) > -1
   },
 
-  // 分享默认配置
   onShareAppMessage() {
     return {
       title: '朵腊寄小诗歌海滩 - 孩子们的诗歌世界',
       path: '/pages/index/index'
-    };
+    }
   }
-});
+})

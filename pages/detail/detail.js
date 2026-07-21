@@ -1,5 +1,6 @@
 // pages/detail/detail.js
 const app = getApp()
+const { callLocal } = require('../../utils/localData')
 
 Page({
   data: {
@@ -17,20 +18,18 @@ Page({
       return
     }
     this.loadPoemDetail(id)
-    this.loadComments(id)
   },
   loadPoemDetail(id) {
-    wx.cloud.callFunction({
+    const call = wx.cloud ? wx.cloud.callFunction : callLocal
+    call({
       name: 'getPoemDetail',
       data: { poemId: id }
     }).then(res => {
       if (res.result && res.result.data) {
         const poem = res.result.data
         this.setData({ poem, loading: false })
-        // 检查本地点赞状态
         const likedList = app.globalData.likedPoems || []
         this.setData({ liked: likedList.includes(id) })
-        // 更新浏览量
         this.incrementView(id)
       } else {
         this.setData({ loading: false })
@@ -42,21 +41,12 @@ Page({
   },
   incrementView(id) {
     try {
-      wx.cloud.callFunction({
+      const call = wx.cloud ? wx.cloud.callFunction : callLocal
+      call({
         name: 'getPoems',
         data: { action: 'incrementView', poemId: id }
       })
     } catch(e) {}
-  },
-  loadComments(poemId) {
-    wx.cloud.callFunction({
-      name: 'getComments',
-      data: { poemId }
-    }).then(res => {
-      if (res.result && res.result.data) {
-        this.setData({ comments: res.result.data })
-      }
-    })
   },
   toggleLike() {
     const { poem, liked } = this.data
@@ -83,11 +73,13 @@ Page({
       'poem.likes': newLikes
     })
 
-    // 同步到云
-    wx.cloud.callFunction({
-      name: 'likePoem',
-      data: { poemId: poem._id, liked: newLiked }
-    }).catch(() => {})
+    try {
+      const call = wx.cloud ? wx.cloud.callFunction : callLocal
+      call({
+        name: 'likePoem',
+        data: { poemId: poem._id, liked: newLiked }
+      }).catch(() => {})
+    } catch(e) {}
   },
   onCommentInput(e) {
     this.setData({ commentText: e.detail.value })
@@ -102,27 +94,26 @@ Page({
 
     this.setData({ submitting: true })
 
-    wx.cloud.callFunction({
-      name: 'addComment',
-      data: {
-        poemId: poem._id,
-        content: commentText.trim()
-      }
-    }).then(res => {
-      this.setData({ submitting: false, commentText: '' })
-      if (res.result && res.result.success) {
+    try {
+      const call = wx.cloud ? wx.cloud.callFunction : callLocal
+      call({
+        name: 'addComment',
+        data: { poemId: poem._id, content: commentText.trim() }
+      }).then(res => {
+        this.setData({ submitting: false, commentText: '' })
         wx.showToast({
           title: '提交成功，等待审核',
           icon: 'none',
           duration: 2000
         })
-      } else {
+      }).catch(() => {
+        this.setData({ submitting: false })
         wx.showToast({ title: '提交失败', icon: 'none' })
-      }
-    }).catch(() => {
+      })
+    } catch(e) {
       this.setData({ submitting: false })
-      wx.showToast({ title: '提交失败', icon: 'none' })
-    })
+      wx.showToast({ title: '请开通云开发后使用评论功能', icon: 'none' })
+    }
   },
   onShareAppMessage() {
     const poem = this.data.poem
