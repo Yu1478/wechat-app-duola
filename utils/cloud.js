@@ -5,7 +5,7 @@ module.exports = {
       return;
     }
     wx.cloud.init({
-      env: 'duola-poetry-4gi2w', // 朵腊寄小诗歌海滩云环境
+      env: 'cloud1-d6g09xgogc2c9f940',
       traceUser: true
     });
   },
