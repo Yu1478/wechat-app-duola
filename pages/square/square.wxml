@@ -1,5 +1,5 @@
 <!-- pages/square/square.wxml -->
-<navigation-bar title="诗歌广场" back="{{false}}" color="#2D5016" background="#FFF8E7"></navigation-bar>
+<navigation-bar title="诗歌海滩" back="{{false}}" color="#2D5016" background="#FFF8E7"></navigation-bar>
 <view class="page-wrap">
 
   <!-- 筛选栏 -->
