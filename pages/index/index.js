@@ -5,9 +5,8 @@ const { callLocal } = require('../../utils/localData')
 Page({
   data: {
     searchKeyword: '',
-    topPoems: [],      // 点赞 top3 领奖台
+    topPoems: [],
     latestPoems: [],
-    grades: ['四年级', '五年级', '六年级'],
     themes: ['自然', '想象', '生活', '成长', '书与学习', '其他'],
     loading: true,
     searchFocus: false
@@ -72,16 +71,11 @@ Page({
       wx.navigateTo({ url: `/pages/detail/detail?id=${id}` })
     }
   },
-  filterByGrade(e) {
-    const grade = e.currentTarget.dataset.grade
-    wx.navigateTo({
-      url: `/pages/square/square?grade=${encodeURIComponent(grade)}`
-    })
-  },
   filterByTheme(e) {
     const theme = e.currentTarget.dataset.theme
     wx.navigateTo({
-      url: `/pages/square/square?theme=${encodeURIComponent(theme)}`
+      url: `/pages/square/square?theme=${encodeURIComponent(theme)}`,
+      fail(err) { console.error('跳转失败:', err) }
     })
   }
 })
