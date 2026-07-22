@@ -40,7 +40,7 @@ Page({
       title: '管理员登录',
       content: '请输入管理员密码',
       editable: true,
-      placeholderText: '请输入密码',
+      placeholderText: '',
       success: (res) => {
         if (res.confirm && res.content) {
           const password = res.content.trim()
