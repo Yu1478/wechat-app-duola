@@ -7,7 +7,6 @@
     <wave-bg height="160"></wave-bg>
     <view class="hero-content">
       <view class="slogan-title">朵腊有棵树</view>
-      <view class="slogan-sub">三岔河镇朵腊河底寄宿制学校</view>
       <view class="slogan-desc">每一首诗，都是一枚闪亮的贝壳</view>
     </view>
 
@@ -96,6 +95,6 @@
   <!-- 底部 -->
   <view class="footer-wave">
     <wave-bg height="80"></wave-bg>
-    <view class="footer-text">三岔河镇朵腊河底寄宿制学校 · 朵腊有棵树</view>
+    <view class="footer-text">朵腊有棵树</view>
   </view>
 </view>
