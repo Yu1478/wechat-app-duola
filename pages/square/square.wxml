@@ -4,11 +4,6 @@
 
   <!-- 筛选栏 -->
   <view class="filter-bar">
-    <view class="search-box filter-search">
-      <image class="search-icon" src="/images/search.png" mode="aspectFit"></image>
-      <input placeholder="搜索诗歌标题或作者…" value="{{keyword}}" bindinput="onSearchInput" bindconfirm="onSearch" confirm-type="search" />
-    </view>
-
     <view class="filter-row">
       <view class="filter-btn" bindtap="toggleFilter">
         <text>{{selectedGrade}} / {{selectedTheme}}</text>
