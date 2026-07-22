@@ -7,7 +7,8 @@ App({
     },
     likedPoems: [],
     adminLoggedIn: false,
-    cloudReady: false
+    cloudReady: false,
+    filterTheme: ''
   },
 
   onLaunch() {

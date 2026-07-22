@@ -36,6 +36,31 @@ Page({
     })
     this.loadPoems(true)
   },
+  onShow() {
+    // 从首页传递的筛选条件
+    const filterTheme = getApp().globalData.filterTheme
+    const filterKeyword = getApp().globalData.filterKeyword
+    if (filterTheme) {
+      getApp().globalData.filterTheme = ''
+      this.setData({ selectedTheme: filterTheme })
+      pageNum = 1
+      this.setData({ hasMore: true })
+      this.loadPoems(true)
+    }
+    if (filterKeyword) {
+      getApp().globalData.filterKeyword = ''
+      this.setData({ keyword: filterKeyword })
+      pageNum = 1
+      this.setData({ hasMore: true })
+      this.loadPoems(true)
+    }
+  },
+  onFilterFromHome(theme) {
+    this.setData({ selectedTheme: theme })
+    pageNum = 1
+    this.setData({ hasMore: true })
+    this.loadPoems(true)
+  },
   onPullDownRefresh() {
     pageNum = 1
     this.setData({ hasMore: true })

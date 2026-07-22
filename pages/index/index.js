@@ -58,8 +58,16 @@ Page({
   onSearch() {
     const keyword = this.data.searchKeyword.trim()
     if (!keyword) return
-    wx.navigateTo({
-      url: `/pages/square/square?keyword=${encodeURIComponent(keyword)}`
+    wx.switchTab({
+      url: '/pages/square/square',
+      success() {
+        getApp().globalData.filterKeyword = keyword
+        const pages = getCurrentPages()
+        const squarePage = pages[pages.length - 1]
+        if (squarePage && squarePage.onFilterFromHome) {
+          squarePage.onFilterFromHome(keyword)
+        }
+      }
     })
   },
   onClearSearch() {
@@ -73,16 +81,20 @@ Page({
   },
   filterByTheme(e) {
     const theme = e.currentTarget.dataset.theme
-    const url = `/pages/square/square?theme=${encodeURIComponent(theme)}`
-    // 先尝试 navigateTo，失败则 redirectTo
-    wx.navigateTo({
-      url,
-      fail() {
-        wx.redirectTo({ url, fail(err) {
-          wx.showModal({ title: '跳转失败', content: '请检查 square 页面是否存在', showCancel: false })
-          console.error('跳转失败:', err)
-        }})
-      }
+    // tabBar 页面之间必须用 switchTab
+    wx.switchTab({
+      url: '/pages/square/square',
+      success() {
+        // 跳转后通过全局变量传递筛选条件
+        getApp().globalData.filterTheme = theme
+        // 通知广场页刷新
+        const pages = getCurrentPages()
+        const squarePage = pages[pages.length - 1]
+        if (squarePage && squarePage.onFilterFromHome) {
+          squarePage.onFilterFromHome(theme)
+        }
+      },
+      fail(err) { console.error('跳转失败:', err) }
     })
   }
 })
