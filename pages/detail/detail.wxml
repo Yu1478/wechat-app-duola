@@ -48,9 +48,20 @@
         <view class="view-count">
           <text>👁 {{poem.views || 0}}</text>
         </view>
-        <!-- 朗读占位 -->
-        <view class="read-btn disabled">
-          <text>🎤 朗读</text>
+        <view class="read-btn {{isRecording ? 'recording' : ''}}" bindtap="toggleRecording">
+          <text>{{isRecording ? '⏹ 停止' : '🎤 朗读'}}</text>
+        </view>
+        <view class="read-btn {{audioPlaying ? 'playing' : ''}}" bindtap="playAudio" wx:if="{{audioFileID}}">
+          <text>{{audioPlaying ? '⏸ 暂停' : '▶ 播放'}}</text>
+        </view>
+      </view>
+
+      <!-- 背景图上传 -->
+      <view class="bg-upload-area" bindtap="uploadBgImage">
+        <image wx:if="{{bgImageFileID}}" src="{{bgImageFileID}}" mode="aspectFill" class="bg-preview"></image>
+        <view class="bg-upload-hint" wx:else>
+          <text>📷 点击上传诗歌背景图</text>
+          <text class="bg-upload-sub">学生/老师可上传配图</text>
         </view>
       </view>
     </view>

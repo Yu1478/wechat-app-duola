@@ -1,12 +1,12 @@
 <!-- pages/index/index.wxml -->
-<navigation-bar title="朵腊寄小诗歌海滩" back="{{false}}" color="#2D5016" background="#FFF8E7"></navigation-bar>
-<scroll-view class="scrollarea" scroll-y enhanced show-scrollbar="{{false}}" type="list">
+<navigation-bar title="朵腊有棵树" back="{{false}}" color="#2D5016" background="#FFF8E7"></navigation-bar>
+<view class="page-scroll">
 
   <!-- 顶部slogan区域 -->
   <view class="hero-section bg-beach-gradient">
     <wave-bg height="160"></wave-bg>
     <view class="hero-content">
-      <view class="slogan-title">诗歌海滩</view>
+      <view class="slogan-title">朵腊有棵树</view>
       <view class="slogan-sub">三岔河镇朵腊河底寄宿制学校</view>
       <view class="slogan-desc">每一首诗，都是一枚闪亮的贝壳</view>
     </view>
@@ -72,20 +72,6 @@
   <!-- 分类入口 -->
   <view class="section">
     <view class="section-title-wrap">
-      <text class="section-title">📚 按年级浏览</text>
-    </view>
-    <view class="category-grid">
-      <view class="category-item grade-item" wx:for="{{grades}}" wx:key="index" data-grade="{{item}}" bindtap="filterByGrade">
-        <view class="category-icon">
-          <text wx:if="{{item === '四年级'}}">📖</text>
-          <text wx:elif="{{item === '五年级'}}">📗</text>
-          <text wx:else>📘</text>
-        </view>
-        <text class="category-label">{{item}}</text>
-      </view>
-    </view>
-
-    <view class="section-title-wrap" style="margin-top:30rpx;">
       <text class="section-title">🏷️ 按主题浏览</text>
     </view>
     <view class="theme-grid">
@@ -110,6 +96,6 @@
   <!-- 底部 -->
   <view class="footer-wave">
     <wave-bg height="80"></wave-bg>
-    <view class="footer-text">三岔河镇朵腊河底寄宿制学校 · 诗歌海滩</view>
+    <view class="footer-text">三岔河镇朵腊河底寄宿制学校 · 朵腊有棵树</view>
   </view>
-</scroll-view>
+</view>

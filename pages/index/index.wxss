@@ -3,10 +3,8 @@ page {
   background: #FFF8E7;
 }
 
-.scrollarea {
-  flex: 1;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
+.page-scroll {
+  padding-bottom: 20rpx;
 }
 
 /* Hero区域 */

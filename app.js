@@ -60,7 +60,7 @@ App({
 
   onShareAppMessage() {
     return {
-      title: '朵腊寄小诗歌海滩 - 孩子们的诗歌世界',
+      title: '朵腊有棵树 - 孩子们的诗歌世界',
       path: '/pages/index/index'
     }
   }
