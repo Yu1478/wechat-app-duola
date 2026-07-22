@@ -61,11 +61,10 @@ Page({
     wx.switchTab({
       url: '/pages/square/square',
       success() {
-        getApp().globalData.filterKeyword = keyword
         const pages = getCurrentPages()
         const squarePage = pages[pages.length - 1]
-        if (squarePage && squarePage.onFilterFromHome) {
-          squarePage.onFilterFromHome(keyword)
+        if (squarePage && squarePage.onSearchFromHome) {
+          squarePage.onSearchFromHome(keyword)
         }
       }
     })

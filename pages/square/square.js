@@ -37,9 +37,8 @@ Page({
     this.loadPoems(true)
   },
   onShow() {
-    // 从首页传递的筛选条件
+    // 从首页传递的主题筛选
     const filterTheme = getApp().globalData.filterTheme
-    const filterKeyword = getApp().globalData.filterKeyword
     if (filterTheme) {
       getApp().globalData.filterTheme = ''
       this.setData({ selectedTheme: filterTheme })
@@ -47,16 +46,15 @@ Page({
       this.setData({ hasMore: true })
       this.loadPoems(true)
     }
-    if (filterKeyword) {
-      getApp().globalData.filterKeyword = ''
-      this.setData({ keyword: filterKeyword })
-      pageNum = 1
-      this.setData({ hasMore: true })
-      this.loadPoems(true)
-    }
   },
   onFilterFromHome(theme) {
     this.setData({ selectedTheme: theme })
+    pageNum = 1
+    this.setData({ hasMore: true })
+    this.loadPoems(true)
+  },
+  onSearchFromHome(keyword) {
+    this.setData({ keyword: keyword, selectedTheme: '全部', selectedGrade: '全部' })
     pageNum = 1
     this.setData({ hasMore: true })
     this.loadPoems(true)
