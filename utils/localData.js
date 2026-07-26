@@ -30,6 +30,19 @@ const comments = [
   { _id: 'c3', poemId: '16', content: '稻海这个想法太妙了，特别有画面感。', nickname: '王雨辰', status: 'approved', createTime: '2026-07-21 16:48', updateTime: '2026-07-21 16:48' }
 ]
 
+const artworkColumns = [
+  { _id: 'col1', name: '家乡的颜色', imageUrl: '', imageFileID: '', artworkCount: 2, status: 'published', createTime: '2026-07-22 09:00' },
+  { _id: 'col2', name: '校园和节日', imageUrl: '', imageFileID: '', artworkCount: 3, status: 'published', createTime: '2026-07-22 09:10' }
+]
+
+const artworks = [
+  { _id: 'a1', columnId: 'col1', columnName: '家乡的颜色', title: '家乡 · 山坡', author: '何娜', theme: '家乡的颜色', keywords: ['家乡', '山坡'], keywordText: '家乡 山坡', description: '家乡、山坡', imageUrl: '', imageFileID: '', likes: 9, views: 46, status: 'published', createTime: '2026-07-22 10:20' },
+  { _id: 'a2', columnId: 'col1', columnName: '家乡的颜色', title: '自然 · 春天', author: '杨允杰', theme: '家乡的颜色', keywords: ['自然', '春天'], keywordText: '自然 春天', description: '自然、春天', imageUrl: '', imageFileID: '', likes: 12, views: 63, status: 'published', createTime: '2026-07-23 09:40' },
+  { _id: 'a3', columnId: 'col2', columnName: '校园和节日', title: '校园 · 操场', author: '吴雨航', theme: '校园和节日', keywords: ['校园', '操场'], keywordText: '校园 操场', description: '校园、操场', imageUrl: '', imageFileID: '', likes: 7, views: 39, status: 'published', createTime: '2026-07-22 14:35' },
+  { _id: 'a4', columnId: 'col2', columnName: '校园和节日', title: '节日 · 火把节', author: '王瑾萱', theme: '校园和节日', keywords: ['节日', '火把节'], keywordText: '节日 火把节', description: '节日、火把节', imageUrl: '', imageFileID: '', likes: 18, views: 82, status: 'published', createTime: '2026-07-23 15:10' },
+  { _id: 'a5', columnId: 'col2', columnName: '校园和节日', title: '想象 · 发光的树', author: '冯梦琪', theme: '校园和节日', keywords: ['想象', '树'], keywordText: '想象 树', description: '想象、树', imageUrl: '', imageFileID: '', likes: 14, views: 68, status: 'published', createTime: '2026-07-22 11:05' }
+]
+
 const recordings = []
 
 // 相关性评分
@@ -89,9 +102,53 @@ function callLocal(name, data) {
         const limit = data.limit || 10
         result = result.slice((page-1)*limit, page*limit)
         resolve({ result: { data: result } })
+      } else if (name === 'getArtworks') {
+        if (data.action === 'columns') {
+          resolve({ result: { data: artworkColumns } })
+          return
+        }
+        if (data.action === 'incrementView' && data.artworkId) {
+          const item = artworks.find(p => p._id === data.artworkId)
+          if (item) item.views = (item.views || 0) + 1
+          resolve({ result: { success: true } })
+          return
+        }
+        if (data.action === 'like' && data.artworkId) {
+          const item = artworks.find(p => p._id === data.artworkId)
+          if (item) item.likes = Math.max(0, (item.likes || 0) + (data.liked ? 1 : -1))
+          resolve({ result: { success: true } })
+          return
+        }
+        let result = artworks.filter(item => (item.status || 'published') === 'published')
+        if (data.columnId) result = result.filter(p => p.columnId === data.columnId)
+        if (data.theme) result = result.filter(p => p.theme === data.theme)
+        const kw = String(data.keyword || '').trim()
+        if (kw) {
+          const regex = new RegExp(escapeRegex(kw), 'i')
+          result = result.filter(p =>
+            regex.test(p.title) ||
+            regex.test(p.author) ||
+            regex.test(p.description) ||
+            regex.test(p.keywordText) ||
+            (p.keywords || []).some(keywordItem => regex.test(keywordItem))
+          )
+          result = result.map(p => ({ ...p, _score: Math.max(relevanceScore(p.title, kw), relevanceScore(p.author, kw), relevanceScore(p.description, kw)) }))
+          result.sort((a, b) => b._score - a._score)
+        } else if (data.action === 'hot') {
+          result.sort((a, b) => (b.likes || 0) - (a.likes || 0) || (b.views || 0) - (a.views || 0))
+        } else {
+          result.sort((a, b) => String(b.createTime || '').localeCompare(String(a.createTime || '')))
+        }
+        const page = data.page || 1
+        const limit = data.limit || 10
+        result = result.slice((page - 1) * limit, page * limit)
+        resolve({ result: { data: result } })
       } else if (name === 'getPoemDetail') {
         const poem = poems.find(p => p._id === data.poemId)
         resolve({ result: { data: poem || null } })
+      } else if (name === 'getArtworkDetail') {
+        const artwork = artworks.find(p => p._id === data.artworkId && (p.status || 'published') === 'published')
+        resolve({ result: { data: artwork || null } })
       } else if (name === 'getComments') {
         const poemComments = comments
           .filter(c => c.poemId === data.poemId)
@@ -178,4 +235,4 @@ function callLocal(name, data) {
   })
 }
 
-module.exports = { poems, comments, recordings, callLocal }
+module.exports = { poems, artworkColumns, artworks, comments, recordings, callLocal }

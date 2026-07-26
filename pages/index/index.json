@@ -2,6 +2,7 @@
   "usingComponents": {
     "navigation-bar": "/components/navigation-bar/navigation-bar",
     "wave-bg": "/components/wave-bg/wave-bg",
-    "poem-card": "/components/poem-card/poem-card"
+    "poem-card": "/components/poem-card/poem-card",
+    "artwork-card": "/components/artwork-card/artwork-card"
   }
 }

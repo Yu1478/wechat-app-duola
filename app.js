@@ -6,6 +6,7 @@ App({
       avatar: '/images/default-avatar.png'
     },
     likedPoems: [],
+    likedArtworks: [],
     likedRecordings: [],
     myComments: [],
     myRecordings: [],
@@ -14,11 +15,14 @@ App({
     engagementChangedAt: 0,
     adminLoggedIn: false,
     cloudReady: false,
-    filterTheme: ''
+    filterTheme: '',
+    filterArtworkTheme: '',
+    filterArtworkColumn: null
   },
 
   onLaunch() {
     this.loadLikedPoems()
+    this.loadLikedArtworks()
     this.loadLikedRecordings()
     this.loadMyComments()
     this.loadMyRecordings()
@@ -47,6 +51,11 @@ App({
     this.globalData.likedPoems = liked
   },
 
+  loadLikedArtworks() {
+    const liked = wx.getStorageSync('likedArtworks') || []
+    this.globalData.likedArtworks = liked
+  },
+
   loadMyComments() {
     const comments = wx.getStorageSync('myComments') || []
     this.globalData.myComments = comments
@@ -69,6 +78,10 @@ App({
 
   saveLikedPoems() {
     wx.setStorageSync('likedPoems', this.globalData.likedPoems)
+  },
+
+  saveLikedArtworks() {
+    wx.setStorageSync('likedArtworks', this.globalData.likedArtworks)
   },
 
   saveMyComments() {
@@ -127,6 +140,23 @@ App({
     return this.globalData.likedPoems.indexOf(poemId) > -1
   },
 
+  toggleArtworkLike(artworkId) {
+    const liked = this.globalData.likedArtworks
+    const idx = liked.indexOf(artworkId)
+    if (idx > -1) {
+      liked.splice(idx, 1)
+      this.saveLikedArtworks()
+      return false
+    }
+    liked.push(artworkId)
+    this.saveLikedArtworks()
+    return true
+  },
+
+  isArtworkLiked(artworkId) {
+    return this.globalData.likedArtworks.indexOf(artworkId) > -1
+  },
+
   addMyComment(comment) {
     const exists = this.globalData.myComments.some(item => item._id === comment._id)
     if (exists) return
@@ -153,7 +183,7 @@ App({
 
   onShareAppMessage() {
     return {
-      title: '朵腊有棵树 - 孩子们的诗歌世界',
+      title: '朵腊有棵树 - 孩子们的诗画世界',
       path: '/pages/index/index'
     }
   }

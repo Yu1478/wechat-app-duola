@@ -7,76 +7,125 @@
     <wave-bg height="160"></wave-bg>
     <view class="hero-content">
       <view class="slogan-title">朵腊有棵树</view>
-      <view class="slogan-desc">每一首诗，都是一枚闪亮的贝壳</view>
+      <view class="slogan-desc">我们在朵腊寄小，追逐风的影子，告诉凤凰树，我们心底的秘密。风，会把这些故事，讲给下一片云听。</view>
     </view>
 
     <!-- 搜索栏 -->
     <view class="search-bar-wrap">
+      <view class="search-scope">
+        <text class="scope-item {{searchScope === 'poem' ? 'active' : ''}}" data-scope="poem" bindtap="switchSearchScope">诗歌</text>
+        <text class="scope-item {{searchScope === 'artwork' ? 'active' : ''}}" data-scope="artwork" bindtap="switchSearchScope">绘画</text>
+      </view>
       <view class="search-box {{searchFocus ? 'focus' : ''}}">
         <image class="search-icon" src="/images/search.png" mode="aspectFit"></image>
-        <input placeholder="搜索诗歌标题或作者…" value="{{searchKeyword}}" bindinput="onSearchInput" bindconfirm="onSearch" bindfocus="onSearchFocus" bindblur="onSearchBlur" confirm-type="search" />
+        <input placeholder="{{searchScope === 'poem' ? '搜索诗歌标题或作者…' : '搜索绘画作品或作者…'}}" value="{{searchKeyword}}" bindinput="onSearchInput" bindconfirm="onSearch" bindfocus="onSearchFocus" bindblur="onSearchBlur" confirm-type="search" />
         <view class="search-clear" wx:if="{{searchKeyword}}" bindtap="onClearSearch">✕</view>
       </view>
     </view>
   </view>
 
-  <!-- 领奖台：点赞 TOP3 -->
+  <!-- 诗画并列入口 -->
   <view class="section">
     <view class="section-title-wrap">
-      <text class="section-title">🏆 诗歌之星</text>
-      <text class="section-subtitle">点赞最多的三首诗</text>
+      <text class="section-title">创作天地</text>
     </view>
-    <view class="podium" wx:if="{{topPoems.length >= 3}}">
-      <!-- 第2名 银 -->
-      <view class="podium-item silver" data-id="{{topPoems[1]._id}}" bindtap="onPoemTap">
-        <view class="podium-rank-badge">2</view>
-        <view class="podium-title">{{topPoems[1].title}}</view>
-        <view class="podium-author">{{topPoems[1].author}}</view>
-        <view class="podium-likes">❤ {{topPoems[1].likes || 0}}</view>
-        <view class="podium-bar bar-silver"></view>
+    <view class="module-grid">
+      <view class="module-card poetry" bindtap="goSquare">
+        <view class="module-title">诗歌海滩</view>
+        <view class="module-desc">读孩子们写下的风、树、云和心事</view>
       </view>
-      <!-- 第1名 金 -->
-      <view class="podium-item gold" data-id="{{topPoems[0]._id}}" bindtap="onPoemTap">
-        <view class="podium-rank-badge">1</view>
-        <view class="podium-title">{{topPoems[0].title}}</view>
-        <view class="podium-author">{{topPoems[0].author}}</view>
-        <view class="podium-likes">❤ {{topPoems[0].likes || 0}}</view>
-        <view class="podium-bar bar-gold"></view>
-      </view>
-      <!-- 第3名 铜 -->
-      <view class="podium-item bronze" data-id="{{topPoems[2]._id}}" bindtap="onPoemTap">
-        <view class="podium-rank-badge">3</view>
-        <view class="podium-title">{{topPoems[2].title}}</view>
-        <view class="podium-author">{{topPoems[2].author}}</view>
-        <view class="podium-likes">❤ {{topPoems[2].likes || 0}}</view>
-        <view class="podium-bar bar-bronze"></view>
+      <view class="module-card artwork" bindtap="goArtworks">
+        <view class="module-title">绘画花园</view>
+        <view class="module-desc">按专栏欣赏孩子们画出的颜色与想象</view>
       </view>
     </view>
-    <view class="rank-empty" wx:elif="{{topPoems.length === 0}}">
-      <text class="rank-empty-title">暂无点赞排行</text>
-      <text class="rank-empty-desc">等同学们开始点赞后，这里会出现诗歌之星。</text>
-      <button class="rank-empty-btn" bindtap="goSquare">去诗歌海滩看看</button>
+  </view>
+
+  <!-- 创作之星：诗歌/绘画切换 -->
+  <view class="section">
+    <view class="section-title-wrap rank-title-wrap">
+      <view>
+        <text class="section-title">创作之星</text>
+        <text class="section-subtitle">{{rankScope === 'poem' ? '点赞最多的三首诗' : '点赞最多的三幅画'}}</text>
+      </view>
+      <view class="rank-switch">
+        <text class="rank-switch-item {{rankScope === 'poem' ? 'active' : ''}}" data-scope="poem" bindtap="switchRankScope">诗歌</text>
+        <text class="rank-switch-item {{rankScope === 'artwork' ? 'active' : ''}}" data-scope="artwork" bindtap="switchRankScope">绘画</text>
+      </view>
     </view>
-    <!-- 有点赞但不足3首时用轮播兜底 -->
-    <view class="podium-empty" wx:else>
-      <swiper class="banner-swiper" autoplay interval="4000" circular indicator-dots indicator-color="rgba(45,80,22,0.2)" indicator-active-color="#2D5016">
-        <swiper-item wx:for="{{topPoems}}" wx:key="_id">
-          <view class="banner-card" data-id="{{item._id}}" bindtap="onPoemTap">
-            <view class="banner-content">
-              <view class="banner-title">{{item.title}}</view>
-              <view class="banner-author">{{item.author}} · {{item.grade}}年级</view>
-              <view class="banner-excerpt">{{item.excerpt || ''}}</view>
+
+    <block wx:if="{{rankScope === 'poem'}}">
+      <view class="podium" wx:if="{{topPoems.length >= 3}}">
+        <!-- 第2名 银 -->
+        <view class="podium-item silver" data-id="{{topPoems[1]._id}}" bindtap="onPoemTap">
+          <view class="podium-rank-badge">2</view>
+          <view class="podium-title">{{topPoems[1].title}}</view>
+          <view class="podium-author">{{topPoems[1].author}}</view>
+          <view class="podium-likes">❤ {{topPoems[1].likes || 0}}</view>
+          <view class="podium-bar bar-silver"></view>
+        </view>
+        <!-- 第1名 金 -->
+        <view class="podium-item gold" data-id="{{topPoems[0]._id}}" bindtap="onPoemTap">
+          <view class="podium-rank-badge">1</view>
+          <view class="podium-title">{{topPoems[0].title}}</view>
+          <view class="podium-author">{{topPoems[0].author}}</view>
+          <view class="podium-likes">❤ {{topPoems[0].likes || 0}}</view>
+          <view class="podium-bar bar-gold"></view>
+        </view>
+        <!-- 第3名 铜 -->
+        <view class="podium-item bronze" data-id="{{topPoems[2]._id}}" bindtap="onPoemTap">
+          <view class="podium-rank-badge">3</view>
+          <view class="podium-title">{{topPoems[2].title}}</view>
+          <view class="podium-author">{{topPoems[2].author}}</view>
+          <view class="podium-likes">❤ {{topPoems[2].likes || 0}}</view>
+          <view class="podium-bar bar-bronze"></view>
+        </view>
+      </view>
+      <view class="rank-empty" wx:elif="{{topPoems.length === 0}}">
+        <text class="rank-empty-title">暂无诗歌排行</text>
+        <text class="rank-empty-desc">等同学们开始点赞后，这里会出现诗歌之星。</text>
+        <button class="rank-empty-btn" bindtap="goSquare">去诗歌海滩看看</button>
+      </view>
+      <!-- 有点赞但不足3首时用轮播兜底 -->
+      <view class="podium-empty" wx:else>
+        <swiper class="banner-swiper" autoplay interval="4000" circular indicator-dots indicator-color="rgba(45,80,22,0.2)" indicator-active-color="#2D5016">
+          <swiper-item wx:for="{{topPoems}}" wx:key="_id">
+            <view class="banner-card" data-id="{{item._id}}" bindtap="onPoemTap">
+              <view class="banner-content">
+                <view class="banner-title">{{item.title}}</view>
+                <view class="banner-author">{{item.author}} · {{item.grade}}年级</view>
+                <view class="banner-excerpt">{{item.excerpt || ''}}</view>
+              </view>
             </view>
+          </swiper-item>
+        </swiper>
+      </view>
+    </block>
+
+    <block wx:else>
+      <view class="art-star-grid" wx:if="{{topArtworks.length > 0}}">
+        <view class="art-star-card {{index === 0 ? 'first' : ''}}" wx:for="{{topArtworks}}" wx:key="_id" data-id="{{item._id}}" bindtap="onArtworkTap">
+          <view class="art-star-cover">
+            <image wx:if="{{item.imageUrl || item.imageFileID}}" src="{{item.imageUrl || item.imageFileID}}" mode="aspectFill"></image>
+            <view wx:else class="art-star-placeholder">{{item.theme || '绘画'}}</view>
+            <view class="art-star-rank">{{index + 1}}</view>
           </view>
-        </swiper-item>
-      </swiper>
-    </view>
+          <view class="art-star-title">{{item.title || item.theme || '绘画作品'}}</view>
+          <view class="art-star-meta">{{item.author}} · ❤ {{item.likes || 0}}</view>
+        </view>
+      </view>
+      <view class="rank-empty art-rank-empty" wx:else>
+        <text class="rank-empty-title">暂无绘画排行</text>
+        <text class="rank-empty-desc">等同学们开始点赞后，这里会出现绘画之星。</text>
+        <button class="rank-empty-btn" bindtap="goArtworks">去绘画花园看看</button>
+      </view>
+    </block>
   </view>
 
   <!-- 分类入口 -->
   <view class="section">
     <view class="section-title-wrap">
-      <text class="section-title">🏷️ 按主题浏览</text>
+      <text class="section-title">按诗歌主题浏览</text>
     </view>
     <view class="theme-grid">
       <view class="theme-item" wx:for="{{themes}}" wx:key="index" data-theme="{{item}}" bindtap="filterByTheme">
@@ -97,6 +146,39 @@
       <text>暂无诗歌，敬请期待 🌊</text>
     </view>
     <button class="more-poems-btn" bindtap="goSquare">去诗歌海滩浏览全部</button>
+  </view>
+
+  <!-- 绘画专栏入口 -->
+  <view class="section">
+    <view class="section-title-wrap">
+      <text class="section-title">绘画专栏</text>
+      <text class="section-subtitle" bindtap="goArtworks">看全部 ›</text>
+    </view>
+    <view class="home-column-grid" wx:if="{{artworkColumns.length > 0}}">
+      <view class="home-column-card" wx:for="{{artworkColumns}}" wx:key="_id" data-id="{{item._id}}" data-name="{{item.name}}" bindtap="onArtworkColumnTap">
+        <image wx:if="{{item.imageFileID || item.imageUrl}}" class="home-column-cover" src="{{item.imageFileID || item.imageUrl}}" mode="aspectFill"></image>
+        <view wx:else class="home-column-cover home-column-placeholder">{{item.name}}</view>
+        <view class="home-column-name">{{item.name}}</view>
+        <view class="home-column-count">{{item.artworkCount || 0}} 件作品</view>
+      </view>
+    </view>
+    <view class="empty-tip" wx:else>
+      <text>暂无绘画专栏，敬请期待</text>
+    </view>
+  </view>
+
+  <!-- 最新绘画 -->
+  <view class="section">
+    <view class="section-title-wrap">
+      <text class="section-title">最新绘画</text>
+      <text class="section-subtitle" bindtap="goArtworks">看全部 ›</text>
+    </view>
+    <view class="loading-spinner" wx:if="{{artworkLoading}}"></view>
+    <artwork-card wx:for="{{latestArtworks}}" wx:key="_id" artwork="{{item}}" wx:for-item="item"></artwork-card>
+    <view class="empty-tip" wx:if="{{!artworkLoading && latestArtworks.length === 0}}">
+      <text>暂无绘画作品，敬请期待</text>
+    </view>
+    <button class="more-poems-btn artwork-more-btn" bindtap="goArtworks">去绘画花园浏览全部</button>
   </view>
 
   <!-- 底部 -->
