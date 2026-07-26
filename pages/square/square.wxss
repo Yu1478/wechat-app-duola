@@ -20,8 +20,57 @@ page {
   z-index: 10;
 }
 
-.filter-search {
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  min-height: 72rpx;
   margin-bottom: 16rpx;
+  padding: 0 18rpx 0 24rpx;
+  border-radius: 18rpx;
+  background: #FFFFFF;
+  box-shadow: 0 2rpx 10rpx rgba(0,0,0,0.04);
+  border: 2rpx solid rgba(45,80,22,0.06);
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  height: 72rpx;
+  font-size: 26rpx;
+  color: #333;
+}
+
+.search-action {
+  flex-shrink: 0;
+  padding: 10rpx 14rpx;
+  border-radius: 14rpx;
+  font-size: 23rpx;
+  color: #A46A12;
+  font-weight: 700;
+}
+
+.search-action.primary {
+  color: #2D5016;
+}
+
+.active-filter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16rpx;
+  margin-bottom: 16rpx;
+  padding: 12rpx 18rpx;
+  border-radius: 16rpx;
+  background: #E8F5E9;
+  color: #2D5016;
+  font-size: 23rpx;
+  font-weight: 700;
+}
+
+.active-filter-clear {
+  flex-shrink: 0;
+  color: #A46A12;
 }
 
 .filter-row {
@@ -147,4 +196,25 @@ page {
   color: #ccc;
   font-size: 28rpx;
   font-family: "STSong", "SimSun", "Noto Serif SC", serif;
+}
+
+.empty-tip text {
+  display: block;
+}
+
+.empty-action-btn {
+  margin: 24rpx auto 0;
+  width: auto;
+  border: none;
+  border-radius: 999rpx;
+  background: #E8F5E9;
+  color: #2D5016;
+  font-size: 24rpx;
+  font-weight: 800;
+  line-height: 1;
+  padding: 16rpx 34rpx;
+}
+
+.empty-action-btn::after {
+  border: none;
 }

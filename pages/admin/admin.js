@@ -10,15 +10,27 @@ Page({
     adminName: '管理员',
     // 诗歌管理
     poems: [],
+    filteredPoems: [],
+    bgPoems: [],
+    poemSearchKeyword: '',
+    poemBgFilter: 'all',
+    poemFilterTabs: [
+      { key: 'all', label: '全部' },
+      { key: 'hasBg', label: '有背景' },
+      { key: 'noBg', label: '无背景' },
+      { key: 'recommended', label: '推荐' },
+      { key: 'draft', label: '草稿' }
+    ],
     loading: true,
     showEditor: false,
     isEditing: false,
     editId: '',
+    openMorePoemId: '',
     form: { title: '', author: '', grade: '四年级', age: '', teacher: '', theme: '自然', content: '', imageUrl: '', recommended: false, status: 'published' },
-    // 评论审核
-    pendingComments: [],
-    approvedComments: [],
-    commentsLoading: true,
+    pendingImages: [],
+    publishingImageId: '',
+    lastPublishedBg: null,
+    imagesLoading: true,
     // 分类管理
     categories: [],
     newCategory: '',
@@ -35,14 +47,16 @@ Page({
     const name = wx.getStorageSync('adminName') || '管理员'
     this.setData({ adminRole: role, adminName: name })
     this.loadPoems()
-    this.loadComments()
     this.loadStats()
   },
   switchTab(e) {
     const idx = parseInt(e.currentTarget.dataset.index)
     this.setData({ activeTab: idx })
     if (idx === 0) this.loadPoems()
-    if (idx === 1) this.loadComments()
+    if (idx === 1) {
+      this.loadPendingImages()
+      this.loadPoems()
+    }
     if (idx === 2) this.loadStats()
     if (idx === 3 && this.data.adminRole === 'super_admin') this.loadAdmins()
   },
@@ -52,11 +66,51 @@ Page({
     this.setData({ loading: true })
     wx.cloud.callFunction({ name: 'getPoems', data: { action: 'all' } }).then(res => {
       if (res.result && res.result.data) {
-        this.setData({ poems: res.result.data, loading: false })
+        const poems = res.result.data
+        this.setData({
+          poems,
+          bgPoems: poems.filter(item => item.bgImageFileID || item.imageUrl),
+          loading: false
+        })
+        this.syncPoemFilters(poems)
       } else {
         this.setData({ loading: false })
       }
-    }).catch(() => this.setData({ loading: false }))
+    }).catch((err) => {
+      console.error('加载诗歌失败:', err)
+      wx.showToast({ title: this.friendlyError(err, '加载诗歌失败'), icon: 'none' })
+      this.setData({ loading: false })
+    })
+  },
+  syncPoemFilters(poemsArg) {
+    const poems = poemsArg || this.data.poems || []
+    const keyword = String(this.data.poemSearchKeyword || '').trim().toLowerCase()
+    const filter = this.data.poemBgFilter || 'all'
+    const filteredPoems = poems.filter(item => {
+      const hasBg = !!(item.bgImageFileID || item.imageUrl)
+      const matchesKeyword = !keyword || [item.title, item.author, item.theme, item.teacher]
+        .some(value => String(value || '').toLowerCase().includes(keyword))
+      const matchesFilter =
+        filter === 'all' ||
+        (filter === 'hasBg' && hasBg) ||
+        (filter === 'noBg' && !hasBg) ||
+        (filter === 'recommended' && item.recommended) ||
+        (filter === 'draft' && item.status === 'draft')
+      return matchesKeyword && matchesFilter
+    })
+    this.setData({ filteredPoems })
+  },
+  onPoemSearchInput(e) {
+    this.setData({ poemSearchKeyword: e.detail.value || '' })
+    this.syncPoemFilters()
+  },
+  onPoemBgFilterTap(e) {
+    this.setData({ poemBgFilter: e.currentTarget.dataset.key || 'all' })
+    this.syncPoemFilters()
+  },
+  togglePoemMore(e) {
+    const id = e.currentTarget.dataset.id
+    this.setData({ openMorePoemId: this.data.openMorePoemId === id ? '' : id })
   },
   onNewPoem() {
     this.setData({
@@ -77,12 +131,23 @@ Page({
     const field = e.currentTarget.dataset.field
     this.setData({ [`form.${field}`]: e.detail.value })
   },
+  onPickerChange(e) {
+    const field = e.currentTarget.dataset.field
+    const index = Number(e.detail.value) || 0
+    if (field === 'grade') {
+      this.setData({ 'form.grade': GRADES[index] || GRADES[0] })
+      return
+    }
+    if (field === 'theme') {
+      this.setData({ 'form.theme': THEMES[index] || THEMES[0] })
+    }
+  },
   onSwitchChange(e) {
     const field = e.currentTarget.dataset.field
     this.setData({ [`form.${field}`]: e.detail.value })
   },
   onImageUpload() {
-    // 必须先填写标题和作者
+    // 用标题和作者生成云存储路径，便于管理员后续排查。
     if (!this.data.form.title || !this.data.form.author) {
       wx.showToast({ title: '请先填写标题和作者', icon: 'none' })
       return
@@ -97,9 +162,10 @@ Page({
           this.setData({ 'form.imageUrl': uploadRes.fileID })
           wx.hideLoading()
           wx.showToast({ title: '上传成功', icon: 'success' })
-        }).catch(() => {
+        }).catch((err) => {
+          console.error('管理员上传背景失败:', err)
           wx.hideLoading()
-          wx.showToast({ title: '上传失败', icon: 'none' })
+          wx.showToast({ title: this.friendlyError(err, '上传失败'), icon: 'none' })
         })
       }
     })
@@ -119,9 +185,13 @@ Page({
         this.setData({ showEditor: false })
         this.loadPoems()
       } else {
-        wx.showToast({ title: '保存失败', icon: 'none' })
+        wx.showToast({ title: this.friendlyError(res.result, '保存失败'), icon: 'none' })
       }
-    }).catch(() => { wx.hideLoading(); wx.showToast({ title: '保存失败', icon: 'none' }) })
+    }).catch((err) => {
+      console.error('保存诗歌失败:', err)
+      wx.hideLoading()
+      wx.showToast({ title: this.friendlyError(err, '保存失败'), icon: 'none' })
+    })
   },
   onDeletePoem(e) {
     const id = e.currentTarget.dataset.id
@@ -131,7 +201,11 @@ Page({
         wx.cloud.callFunction({ name: 'managePoem', data: { action: 'delete', poemId: id } }).then(r => {
           wx.hideLoading()
           if (r.result && r.result.success) { wx.showToast({ title: '删除成功', icon: 'success' }); this.loadPoems() }
-        }).catch(() => { wx.hideLoading(); wx.showToast({ title: '删除失败', icon: 'none' }) })
+        }).catch((err) => {
+          console.error('删除诗歌失败:', err)
+          wx.hideLoading()
+          wx.showToast({ title: this.friendlyError(err, '删除失败'), icon: 'none' })
+        })
       }
     }})
   },
@@ -140,7 +214,10 @@ Page({
     const poem = this.data.poems.find(p => p._id === id)
     if (!poem) return
     wx.cloud.callFunction({ name: 'managePoem', data: { action: 'toggleRecommend', poemId: id, recommended: !poem.recommended } }).then(r => {
-      if (r.result && r.result.success) this.loadPoems()
+      if (r.result && r.result.success) {
+        this.setData({ openMorePoemId: '' })
+        this.loadPoems()
+      }
     })
   },
   toggleStatus(e) {
@@ -148,30 +225,162 @@ Page({
     const poem = this.data.poems.find(p => p._id === id)
     if (!poem) return
     wx.cloud.callFunction({ name: 'managePoem', data: { action: 'toggleStatus', poemId: id, status: poem.status === 'published' ? 'draft' : 'published' } }).then(r => {
-      if (r.result && r.result.success) this.loadPoems()
+      if (r.result && r.result.success) {
+        this.setData({ openMorePoemId: '' })
+        this.loadPoems()
+      }
+    })
+  },
+  onClearBgImage(e) {
+    const id = e.currentTarget.dataset.id
+    const poem = this.data.poems.find(p => p._id === id)
+    if (!poem) return
+    wx.showModal({
+      title: '删除背景图片',
+      content: `确定删除《${poem.title}》的背景图片吗？`,
+      success: (res) => {
+        if (!res.confirm) return
+        wx.cloud.callFunction({
+          name: 'managePoem',
+          data: { action: 'clearBgImage', poemId: id }
+        }).then(r => {
+          if (r.result && r.result.success) {
+            wx.showToast({ title: '背景已删除', icon: 'success' })
+            this.loadPoems()
+            this.loadStats()
+          } else {
+            wx.showToast({ title: this.friendlyError(r.result, '删除失败'), icon: 'none' })
+          }
+        }).catch((err) => {
+          console.error('删除背景图片失败:', err)
+          wx.showToast({ title: this.friendlyError(err, '删除失败'), icon: 'none' })
+        })
+      }
     })
   },
   cancelEdit() { this.setData({ showEditor: false }) },
 
-  // ===== 评论审核 =====
-  loadComments() {
-    this.setData({ commentsLoading: true })
-    wx.cloud.callFunction({ name: 'manageComment', data: { action: 'list' } }).then(res => {
-      if (res.result) {
-        this.setData({ pendingComments: res.result.pending || [], approvedComments: res.result.approved || [], commentsLoading: false })
+  loadPendingImages() {
+    this.setData({ imagesLoading: true })
+    wx.cloud.callFunction({ name: 'managePoem', data: { action: 'listPendingBgImages' } }).then(res => {
+      if (res.result && res.result.success) {
+        const pendingImages = (res.result.data || []).map(item => ({
+          ...item,
+          poemLines: this.formatPreviewLines(item.poemContent || ''),
+          bgImageOpacity: Number.isFinite(Number(item.bgImageOpacity)) ? Number(item.bgImageOpacity) : 45,
+          bgImageMaskStyle: `opacity: ${(1 - (Number.isFinite(Number(item.bgImageOpacity)) ? Number(item.bgImageOpacity) : 45) / 100).toFixed(2)};`
+        }))
+        this.setData({ pendingImages, imagesLoading: false })
       } else {
-        this.setData({ commentsLoading: false })
+        this.setData({ imagesLoading: false })
+        wx.showToast({ title: this.friendlyError(res.result, '读取待审失败'), icon: 'none' })
       }
-    }).catch(() => this.setData({ commentsLoading: false }))
-  },
-  onApproveComment(e) {
-    wx.cloud.callFunction({ name: 'manageComment', data: { action: 'approve', commentId: e.currentTarget.dataset.id } }).then(r => {
-      if (r.result && r.result.success) { wx.showToast({ title: '已通过', icon: 'success' }); this.loadComments() }
+    }).catch((err) => {
+      console.error('读取待审背景失败:', err)
+      wx.showToast({ title: this.friendlyError(err, '读取待审失败'), icon: 'none' })
+      this.setData({ imagesLoading: false })
     })
   },
-  onRejectComment(e) {
-    wx.cloud.callFunction({ name: 'manageComment', data: { action: 'reject', commentId: e.currentTarget.dataset.id } }).then(r => {
-      if (r.result && r.result.success) { wx.showToast({ title: '已拒绝', icon: 'success' }); this.loadComments() }
+  formatPreviewLines(content) {
+    return String(content || '')
+      .replace(/\r\n/g, '\n')
+      .split(/\n+/)
+      .map(line => line.trim())
+      .filter(Boolean)
+      .slice(0, 5)
+  },
+  onPendingImageOpacityChange(e) {
+    const id = e.currentTarget.dataset.id
+    const value = Number(e.detail.value) || 0
+    const opacity = Math.max(0, Math.min(100, value))
+    const pendingImages = this.data.pendingImages.map(item => {
+      if (item._id !== id) return item
+      return {
+        ...item,
+        bgImageOpacity: opacity,
+        bgImageMaskStyle: `opacity: ${(1 - opacity / 100).toFixed(2)};`
+      }
+    })
+    this.setData({ pendingImages })
+  },
+  onPendingImagePresetTap(e) {
+    const id = e.currentTarget.dataset.id
+    const opacity = Number(e.currentTarget.dataset.value) || 45
+    const pendingImages = this.data.pendingImages.map(item => {
+      if (item._id !== id) return item
+      return {
+        ...item,
+        bgImageOpacity: opacity,
+        bgImageMaskStyle: `opacity: ${(1 - opacity / 100).toFixed(2)};`
+      }
+    })
+    this.setData({ pendingImages })
+  },
+  onApproveImage(e) {
+    const id = e.currentTarget.dataset.id
+    const item = this.data.pendingImages.find(image => image._id === id)
+    if (!item || !item.fileID) {
+      wx.showToast({ title: '待审图片数据缺失', icon: 'none' })
+      return
+    }
+    if (this.data.publishingImageId) return
+    this.setData({ publishingImageId: id })
+    wx.cloud.callFunction({
+      name: 'managePoem',
+      data: {
+        action: 'publishBgImage',
+        poemId: item ? item.poemId : id,
+        fileID: item ? item.fileID : '',
+        bgImageOpacity: item ? item.bgImageOpacity : 45
+      }
+    }).then(r => {
+      if (r.result && r.result.success) {
+        wx.showToast({ title: '已发布新背景', icon: 'success' })
+        console.log('背景图片已发布:', r.result.data)
+        this.setData({
+          lastPublishedBg: {
+            poemTitle: item.poemTitle,
+            poemAuthor: item.poemAuthor,
+            fileID: item.fileID,
+            bgImageOpacity: item.bgImageOpacity
+          }
+        })
+        if (r.result.data && r.result.data.bgImageFileID !== (item && item.fileID)) {
+          console.warn('发布后的背景图与审核图不一致:', r.result.data, item)
+        }
+        this.loadPendingImages()
+        this.loadPoems()
+        this.loadStats()
+      } else {
+        wx.showToast({ title: this.friendlyError(r.result, '发布失败'), icon: 'none' })
+      }
+    }).catch((err) => {
+      console.error('背景图片发布失败:', err)
+      wx.showToast({ title: this.friendlyError(err, '发布失败'), icon: 'none' })
+    }).finally(() => {
+      this.setData({ publishingImageId: '' })
+    })
+  },
+  onRejectImage(e) {
+    const id = e.currentTarget.dataset.id
+    wx.showModal({
+      title: '删除待审图片',
+      content: '确定删除这张待审背景图片吗？',
+      success: (res) => {
+        if (!res.confirm) return
+        wx.cloud.callFunction({ name: 'managePoem', data: { action: 'rejectBgImage', submissionId: id } }).then(r => {
+          if (r.result && r.result.success) {
+            wx.showToast({ title: '已删除', icon: 'success' })
+            this.loadPendingImages()
+            this.loadStats()
+          } else {
+            wx.showToast({ title: this.friendlyError(r.result, '删除失败'), icon: 'none' })
+          }
+        }).catch((err) => {
+          console.error('删除待审背景失败:', err)
+          wx.showToast({ title: this.friendlyError(err, '删除失败'), icon: 'none' })
+        })
+      }
     })
   },
 
@@ -199,6 +408,63 @@ Page({
     wx.cloud.callFunction({ name: 'getStats', data: {} }).then(r => {
       if (r.result) this.setData({ stats: r.result })
     })
+  },
+  jumpToImageAudit() {
+    this.setData({ activeTab: 1 })
+    this.loadPendingImages()
+    this.loadPoems()
+  },
+  onResetEngagementStats() {
+    wx.showModal({
+      title: '清空测试统计',
+      content: '将清零所有诗歌的浏览量、点赞数，以及朗读点赞数；不会删除诗歌、评论和录音。确定继续吗？',
+      confirmText: '清空',
+      confirmColor: '#C62828',
+      success: (res) => {
+        if (!res.confirm) return
+        wx.showLoading({ title: '清理中...' })
+        wx.cloud.callFunction({
+          name: 'managePoem',
+          data: { action: 'resetEngagementStats' }
+        }).then(r => {
+          wx.hideLoading()
+          if (r.result && r.result.success) {
+            app.globalData.likedPoems = []
+            app.globalData.likedRecordings = []
+            app.globalData.engagementResetAt = Date.now()
+            wx.setStorageSync('likedPoems', [])
+            wx.setStorageSync('likedRecordings', [])
+            wx.showToast({ title: '已清空统计', icon: 'success' })
+            this.loadStats()
+            this.loadPoems()
+          } else {
+            wx.showToast({ title: this.friendlyError(r.result, '清理失败'), icon: 'none' })
+          }
+        }).catch((err) => {
+          console.error('清空测试统计失败:', err)
+          wx.hideLoading()
+          wx.showToast({ title: this.friendlyError(err, '清理失败'), icon: 'none' })
+        })
+      }
+    })
+  },
+  friendlyError(err, fallback) {
+    const raw = err && (err.message || err.errMsg || err.errorMessage)
+      ? String(err.message || err.errMsg || err.errorMessage)
+      : ''
+    if (raw.includes('cloud function') || raw.includes('FunctionName') || raw.includes('not found')) {
+      return '云函数未部署'
+    }
+    if (raw.includes('未知操作') || raw.includes('unknown action')) {
+      return '请重新部署managePoem'
+    }
+    if (raw.includes('permission') || raw.includes('auth') || raw.includes('access')) {
+      return '权限不足，请用管理员账号'
+    }
+    if (raw.includes('timeout') || raw.includes('network')) {
+      return '网络超时，请重试'
+    }
+    return String((err && err.message) || fallback || '操作失败').slice(0, 20)
   },
 
   // ===== 管理员管理（仅超管） =====

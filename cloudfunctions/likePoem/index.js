@@ -14,8 +14,10 @@ exports.main = async (event, context) => {
         data: { likes: _.inc(1) }
       })
     } else {
+      const poemRes = await db.collection('poems').doc(poemId).get()
+      const currentLikes = Math.max(0, Number((poemRes.data && poemRes.data.likes) || 0))
       await db.collection('poems').doc(poemId).update({
-        data: { likes: _.inc(-1) }
+        data: { likes: Math.max(0, currentLikes - 1) }
       })
     }
     return { success: true }

@@ -6,6 +6,12 @@ App({
       avatar: '/images/default-avatar.png'
     },
     likedPoems: [],
+    likedRecordings: [],
+    myComments: [],
+    myRecordings: [],
+    bgSubmissions: [],
+    engagementResetAt: 0,
+    engagementChangedAt: 0,
     adminLoggedIn: false,
     cloudReady: false,
     filterTheme: ''
@@ -13,6 +19,10 @@ App({
 
   onLaunch() {
     this.loadLikedPoems()
+    this.loadLikedRecordings()
+    this.loadMyComments()
+    this.loadMyRecordings()
+    this.loadBgSubmissions()
     this.initCloud()
   },
 
@@ -37,8 +47,66 @@ App({
     this.globalData.likedPoems = liked
   },
 
+  loadMyComments() {
+    const comments = wx.getStorageSync('myComments') || []
+    this.globalData.myComments = comments
+  },
+
+  loadLikedRecordings() {
+    const liked = wx.getStorageSync('likedRecordings') || []
+    this.globalData.likedRecordings = liked
+  },
+
+  loadMyRecordings() {
+    const recordings = wx.getStorageSync('myRecordings') || []
+    this.globalData.myRecordings = recordings
+  },
+
+  loadBgSubmissions() {
+    const submissions = wx.getStorageSync('bgSubmissions') || []
+    this.globalData.bgSubmissions = submissions
+  },
+
   saveLikedPoems() {
     wx.setStorageSync('likedPoems', this.globalData.likedPoems)
+  },
+
+  saveMyComments() {
+    wx.setStorageSync('myComments', this.globalData.myComments)
+  },
+
+  getCommentOwnerToken() {
+    let token = wx.getStorageSync('commentOwnerToken')
+    if (!token) {
+      token = `cot_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
+      wx.setStorageSync('commentOwnerToken', token)
+    }
+    return token
+  },
+
+  saveLikedRecordings() {
+    wx.setStorageSync('likedRecordings', this.globalData.likedRecordings)
+  },
+
+  saveMyRecordings() {
+    wx.setStorageSync('myRecordings', this.globalData.myRecordings)
+  },
+
+  saveBgSubmissions() {
+    wx.setStorageSync('bgSubmissions', this.globalData.bgSubmissions)
+  },
+
+  upsertBgSubmission(submission) {
+    const submissions = this.globalData.bgSubmissions || []
+    const next = submissions.filter(item => item.poemId !== submission.poemId)
+    next.unshift(submission)
+    this.globalData.bgSubmissions = next
+    this.saveBgSubmissions()
+  },
+
+  getBgSubmission(poemId) {
+    const submissions = this.globalData.bgSubmissions || wx.getStorageSync('bgSubmissions') || []
+    return submissions.find(item => item.poemId === poemId)
   },
 
   toggleLike(poemId) {
@@ -57,6 +125,30 @@ App({
 
   isLiked(poemId) {
     return this.globalData.likedPoems.indexOf(poemId) > -1
+  },
+
+  addMyComment(comment) {
+    const exists = this.globalData.myComments.some(item => item._id === comment._id)
+    if (exists) return
+    this.globalData.myComments.unshift(comment)
+    this.saveMyComments()
+  },
+
+  removeMyComment(commentId) {
+    this.globalData.myComments = (this.globalData.myComments || []).filter(item => item._id !== commentId)
+    this.saveMyComments()
+  },
+
+  addMyRecording(recording) {
+    const exists = this.globalData.myRecordings.some(item => item._id === recording._id)
+    if (exists) return
+    this.globalData.myRecordings.unshift(recording)
+    this.saveMyRecordings()
+  },
+
+  removeMyRecording(recordingId) {
+    this.globalData.myRecordings = (this.globalData.myRecordings || []).filter(item => item._id !== recordingId)
+    this.saveMyRecordings()
   },
 
   onShareAppMessage() {

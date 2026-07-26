@@ -1,6 +1,6 @@
 {
   "libVersion": "3.17.0",
-  "projectname": "朵腊有棵树",
+  "projectname": "%E6%9C%B5%E8%85%8A%E8%AF%97%E6%AD%8C%E5%B0%8F%E7%A8%8B%E5%BA%8F",
   "setting": {
     "urlCheck": true,
     "coverView": true,
@@ -9,6 +9,13 @@
     "preloadBackgroundData": false,
     "autoAudits": false,
     "showShadowRootInWxmlPanel": true,
-    "compileHotReLoad": true
+    "compileHotReLoad": true,
+    "useApiHook": true,
+    "useStaticServer": false,
+    "useLanDebug": false,
+    "showES6CompileOption": false,
+    "checkInvalidKey": true,
+    "ignoreDevUnusedFiles": true,
+    "bigPackageSizeSupport": false
   }
 }

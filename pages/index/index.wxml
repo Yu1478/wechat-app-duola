@@ -52,7 +52,12 @@
         <view class="podium-bar bar-bronze"></view>
       </view>
     </view>
-    <!-- 不足3首时用轮播兜底 -->
+    <view class="rank-empty" wx:elif="{{topPoems.length === 0}}">
+      <text class="rank-empty-title">暂无点赞排行</text>
+      <text class="rank-empty-desc">等同学们开始点赞后，这里会出现诗歌之星。</text>
+      <button class="rank-empty-btn" bindtap="goSquare">去诗歌海滩看看</button>
+    </view>
+    <!-- 有点赞但不足3首时用轮播兜底 -->
     <view class="podium-empty" wx:else>
       <swiper class="banner-swiper" autoplay interval="4000" circular indicator-dots indicator-color="rgba(45,80,22,0.2)" indicator-active-color="#2D5016">
         <swiper-item wx:for="{{topPoems}}" wx:key="_id">
@@ -84,12 +89,14 @@
   <view class="section">
     <view class="section-title-wrap">
       <text class="section-title">🆕 最新发布</text>
+      <text class="section-subtitle" bindtap="goSquare">看全部 ›</text>
     </view>
     <view class="loading-spinner" wx:if="{{loading}}"></view>
     <poem-card wx:for="{{latestPoems}}" wx:key="_id" poem="{{item}}" wx:for-item="item"></poem-card>
     <view class="empty-tip" wx:if="{{!loading && latestPoems.length === 0}}">
       <text>暂无诗歌，敬请期待 🌊</text>
     </view>
+    <button class="more-poems-btn" bindtap="goSquare">去诗歌海滩浏览全部</button>
   </view>
 
   <!-- 底部 -->

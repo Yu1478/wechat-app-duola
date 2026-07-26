@@ -26,14 +26,14 @@ exports.main = async (event, context) => {
       totalViews += p.views || 0
     })
 
-    // 待审评论数
-    const pendingRes = await db.collection('comments').where({ status: 'pending' }).count()
+    // 待审图片数
+    const pendingImages = poemsRes.data.filter(p => p.pendingBgImage && p.pendingBgImage.status === 'pending').length
 
     return {
       totalPoems,
       totalLikes,
       totalViews,
-      pendingComments: pendingRes.total,
+      pendingImages,
       gradeStats
     }
   } catch (err) {
@@ -42,7 +42,7 @@ exports.main = async (event, context) => {
       totalPoems: 0,
       totalLikes: 0,
       totalViews: 0,
-      pendingComments: 0,
+      pendingImages: 0,
       gradeStats: {}
     }
   }

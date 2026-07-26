@@ -99,6 +99,10 @@ page {
   color: #bbb;
 }
 
+.section-subtitle:active {
+  color: #999;
+}
+
 /* ===== 领奖台 ===== */
 .podium {
   display: flex;
@@ -195,6 +199,48 @@ page {
   margin-top: 10rpx;
 }
 
+.rank-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10rpx;
+  padding: 42rpx 28rpx;
+  border-radius: 22rpx;
+  background: #FFFFFF;
+  border: 2rpx solid rgba(45,80,22,0.08);
+  box-shadow: 0 2rpx 12rpx rgba(0,0,0,0.04);
+}
+
+.rank-empty-title {
+  font-size: 30rpx;
+  font-weight: 800;
+  color: #2D5016;
+}
+
+.rank-empty-desc {
+  font-size: 23rpx;
+  color: #9A8D76;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.rank-empty-btn {
+  margin-top: 12rpx;
+  width: auto;
+  border: none;
+  border-radius: 999rpx;
+  background: #E8F5E9;
+  color: #2D5016;
+  font-size: 24rpx;
+  font-weight: 800;
+  line-height: 1;
+  padding: 16rpx 30rpx;
+}
+
+.rank-empty-btn::after {
+  border: none;
+}
+
 /* 轮播兜底 */
 .banner-swiper {
   height: 280rpx;
@@ -284,6 +330,22 @@ page {
   font-size: 24rpx;
   color: #8D6E3F;
   font-weight: 500;
+}
+
+.more-poems-btn {
+  margin: 22rpx auto 0;
+  padding: 18rpx 34rpx;
+  border-radius: 999rpx;
+  background: #FFFFFF;
+  color: #2D5016;
+  border: 2rpx solid rgba(45,80,22,0.12);
+  font-size: 26rpx;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.more-poems-btn::after {
+  border: none;
 }
 
 /* 底部 */

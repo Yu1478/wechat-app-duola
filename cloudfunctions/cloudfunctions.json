@@ -42,6 +42,27 @@
     }
   },
   {
+    "name": "addRecording",
+    "version": "1.0.0",
+    "permissions": {
+      "openapi": []
+    }
+  },
+  {
+    "name": "getRecordings",
+    "version": "1.0.0",
+    "permissions": {
+      "openapi": []
+    }
+  },
+  {
+    "name": "manageRecording",
+    "version": "1.0.0",
+    "permissions": {
+      "openapi": []
+    }
+  },
+  {
     "name": "managePoem",
     "version": "1.0.0",
     "permissions": {

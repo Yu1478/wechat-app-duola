@@ -1,29 +1,20 @@
-// 云函数：评论审核管理
+// 云函数：评论管理（仅删除）
 const cloud = require('wx-server-sdk')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 
 exports.main = async (event, context) => {
-  const { action, commentId } = event
+  const { action, commentId, ownerToken } = event
 
   try {
     if (action === 'list') {
-      const pending = await db.collection('comments')
-        .where({ status: 'pending' })
-        .orderBy('createTime', 'desc')
-        .get()
-
       const approved = await db.collection('comments')
-        .where({ status: 'approved' })
         .orderBy('createTime', 'desc')
         .get()
 
       // 获取关联诗歌标题
       const poemsMap = {}
-      const allPoemIds = [...new Set([
-        ...pending.data.map(c => c.poemId),
-        ...approved.data.map(c => c.poemId)
-      ])]
+      const allPoemIds = [...new Set(approved.data.map(c => c.poemId))]
       for (const pid of allPoemIds) {
         try {
           const p = await db.collection('poems').doc(pid).get()
@@ -37,22 +28,25 @@ exports.main = async (event, context) => {
       }))
 
       return {
-        pending: mapPoemTitle(pending.data),
-        approved: mapPoemTitle(approved.data)
+        comments: mapPoemTitle(approved.data)
       }
     }
 
-    if (action === 'approve' && commentId) {
-      await db.collection('comments').doc(commentId).update({
-        data: { status: 'approved' }
-      })
+    if (action === 'delete' && commentId) {
+      await db.collection('comments').doc(commentId).remove()
       return { success: true }
     }
 
-    if (action === 'reject' && commentId) {
-      await db.collection('comments').doc(commentId).update({
-        data: { status: 'rejected' }
-      })
+    if (action === 'deleteOwn' && commentId) {
+      const wxContext = cloud.getWXContext()
+      const openid = wxContext.OPENID
+      const comment = await db.collection('comments').doc(commentId).get()
+      const ownedByOpenid = comment.data && comment.data.openid === openid
+      const ownedByToken = comment.data && ownerToken && comment.data.ownerToken === ownerToken
+      if (!ownedByOpenid && !ownedByToken) {
+        return { success: false, message: 'permission denied' }
+      }
+      await db.collection('comments').doc(commentId).remove()
       return { success: true }
     }
 

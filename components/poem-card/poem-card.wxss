@@ -35,7 +35,8 @@
   color: #2D5016;
   line-height: 1.4;
   margin-bottom: 8rpx;
-  font-family: "STSong", "SimSun", "Noto Serif SC", serif;
+  font-family: "KaiTi", "STKaiti", "Noto Serif SC", serif;
+  letter-spacing: 1rpx;
 }
 
 .card-author {
@@ -58,7 +59,7 @@
 .card-excerpt {
   font-size: 26rpx;
   color: #555;
-  line-height: 1.8;
+  line-height: 1.9;
   margin-bottom: 20rpx;
   padding: 16rpx 0;
   border-top: 1rpx solid rgba(245, 166, 35, 0.1);
@@ -67,7 +68,7 @@
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-family: "STSong", "SimSun", "Noto Serif SC", serif;
+  font-family: "KaiTi", "STKaiti", "Noto Serif SC", serif;
 }
 
 .card-footer {
@@ -91,4 +92,9 @@
 .stat-item {
   font-size: 22rpx;
   color: #999;
+}
+
+.keyword-highlight {
+  color: #C84500;
+  font-weight: 700;
 }
