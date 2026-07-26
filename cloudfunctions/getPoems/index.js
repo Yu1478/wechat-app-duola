@@ -4,6 +4,10 @@ cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 const _ = db.command
 
+function escapeRegex(input) {
+  return String(input || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
 // 相关性评分：连续匹配>多字匹配>单字匹配
 function relevanceScore(text, keyword) {
   if (!text || !keyword) return 0
@@ -29,8 +33,69 @@ function relevanceScore(text, keyword) {
   return matchCount * 10
 }
 
+function normalizeAge(value) {
+  const age = parseInt(value, 10)
+  return Number.isFinite(age) && age > 0 ? age : ''
+}
+
+function readAge(item) {
+  return normalizeAge(item.age || item['年龄'] || item.authorAge)
+}
+
+async function fetchAllPoems() {
+  const countRes = await db.collection('poems').count()
+  const total = countRes.total || 0
+  const batchSize = 100
+  const tasks = []
+
+  for (let skip = 0; skip < total; skip += batchSize) {
+    tasks.push(db.collection('poems').skip(skip).limit(batchSize).get())
+  }
+
+  const batches = await Promise.all(tasks)
+  return batches.reduce((list, res) => list.concat(res.data || []), [])
+}
+
+function matchesKeyword(poem, keyword) {
+  if (!keyword) return true
+  const regex = new RegExp(escapeRegex(keyword), 'i')
+  return regex.test(poem.title || '') ||
+    regex.test(poem.author || '') ||
+    regex.test(poem.content || '')
+}
+
+function readTimeValue(value) {
+  if (!value) return 0
+  const normalized = String(value).replace(/-/g, '/')
+  const time = new Date(normalized).getTime()
+  return Number.isFinite(time) ? time : 0
+}
+
+function sortPoems(poems, action, keyword) {
+  if (keyword) {
+    return poems.map(p => ({
+      ...p,
+      _score: Math.max(relevanceScore(p.title, keyword), relevanceScore(p.author, keyword), relevanceScore(p.content, keyword))
+    })).sort((a, b) => b._score - a._score || readTimeValue(b.createTime || b.updateTime) - readTimeValue(a.createTime || a.updateTime))
+  }
+
+  if (action === 'hot') {
+    return poems.sort((a, b) =>
+      Number(b.likes || 0) - Number(a.likes || 0) ||
+      Number(b.views || 0) - Number(a.views || 0) ||
+      readTimeValue(b.createTime || b.updateTime) - readTimeValue(a.createTime || a.updateTime)
+    )
+  }
+
+  return poems.sort((a, b) =>
+    readTimeValue(b.createTime || b.updateTime) - readTimeValue(a.createTime || a.updateTime) ||
+    String(b._id || '').localeCompare(String(a._id || ''))
+  )
+}
+
 exports.main = async (event) => {
   const { action, page = 1, limit = 10, keyword, grade, theme, poemId } = event
+  const searchKeyword = String(keyword || '').trim()
 
   // 浏览量+1
   if (action === 'incrementView' && poemId) {
@@ -42,47 +107,18 @@ exports.main = async (event) => {
 
   // 获取所有（管理后台用）
   if (action === 'all') {
-    const res = await db.collection('poems').orderBy('createTime', 'desc').get()
-    return { data: res.data }
-  }
-
-  let query = { status: 'published' }
-  if (grade) query.grade = grade
-  if (theme) query.theme = theme
-
-  // 关键词搜索（标题和作者模糊匹配）
-  if (keyword) {
-    query.$or = [
-      { title: { $regex: keyword, $options: 'i' } },
-      { author: { $regex: keyword, $options: 'i' } }
-    ]
+    const poems = await fetchAllPoems()
+    return { data: sortPoems(poems, 'latest', '') }
   }
 
   try {
-    let dbQuery = db.collection('poems').where(query)
-
-    if (action === 'recommended') {
-      dbQuery = db.collection('poems').where({ ...query, recommended: true })
-    }
-
-    // 排序
-    if (action === 'hot') {
-      dbQuery = dbQuery.orderBy('likes', 'desc')
-    } else if (!keyword) {
-      dbQuery = dbQuery.orderBy('createTime', 'desc')
-    }
-    // 有关键词时不指定排序，后面用相关性重排
-
-    const res = await dbQuery.limit(100).get()
-    let poems = res.data
-
-    // 关键词相关性重排
-    if (keyword && poems.length > 0) {
-      poems = poems.map(p => ({
-        ...p,
-        _score: Math.max(relevanceScore(p.title, keyword), relevanceScore(p.author, keyword))
-      })).sort((a, b) => b._score - a._score)
-    }
+    let poems = await fetchAllPoems()
+    poems = poems.filter(item => (item.status || 'published') === 'published')
+    if (grade) poems = poems.filter(item => item.grade === grade)
+    if (theme) poems = poems.filter(item => item.theme === theme)
+    if (action === 'recommended') poems = poems.filter(item => item.recommended)
+    if (searchKeyword) poems = poems.filter(item => matchesKeyword(item, searchKeyword))
+    poems = sortPoems(poems, action, searchKeyword)
 
     // 分页
     const start = (page - 1) * limit
@@ -100,7 +136,9 @@ exports.main = async (event) => {
       recommended: item.recommended || false,
       createTime: item.createTime,
       imageUrl: item.imageUrl || '',
-      age: item.age || 0,
+      bgImageFileID: item.bgImageFileID || '',
+      bgImageOpacity: item.bgImageOpacity || 45,
+      age: readAge(item),
       teacher: item.teacher || '',
       status: item.status || 'published'
     }))

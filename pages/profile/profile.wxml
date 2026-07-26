@@ -57,8 +57,40 @@
     </view>
   </view>
 
+  <view class="recent-section" wx:if="{{activeList === 'liked'}}">
+    <view class="recent-title">我的点赞</view>
+    <view class="recent-comment" wx:for="{{likedPoems}}" wx:key="_id" data-id="{{item._id}}" bindtap="onLikedPoemTap">
+      <view class="recent-comment-content">《{{item.title}}》</view>
+      <view class="recent-comment-meta">{{item.author}} · {{item.theme}} · {{item.likes || 0}} 个赞</view>
+    </view>
+    <view class="recent-empty" wx:if="{{likedPoems.length === 0}}">
+      <text>还没有点赞过诗歌</text>
+      <button class="recent-empty-btn" bindtap="goSquare">去诗歌海滩看看</button>
+    </view>
+  </view>
+
+  <view class="recent-section" wx:elif="{{activeList === 'comments'}}">
+    <view class="recent-title">我的评论</view>
+    <view class="recent-comment" wx:for="{{myComments}}" wx:key="_id" data-id="{{item.poemId}}" bindtap="onCommentTap">
+      <view class="recent-comment-content">{{item.content}}</view>
+      <view class="recent-comment-meta">《{{item.poemTitle || '诗歌'}}》 · {{item.createTime || ''}}</view>
+    </view>
+    <view class="recent-empty" wx:if="{{myComments.length === 0}}">
+      <text>还没有发表过评论</text>
+      <button class="recent-empty-btn" bindtap="goSquare">找一首诗留言</button>
+    </view>
+  </view>
+
+  <view class="recent-section" wx:elif="{{recentComments.length > 0}}">
+    <view class="recent-title">最近评论</view>
+    <view class="recent-comment" wx:for="{{recentComments}}" wx:key="_id" data-id="{{item.poemId}}" bindtap="onCommentTap">
+      <view class="recent-comment-content">{{item.content}}</view>
+      <view class="recent-comment-meta">《{{item.poemTitle || '诗歌'}}》 · {{item.createTime || ''}}</view>
+    </view>
+  </view>
+
   <!-- 底部 -->
-  <view class="profile-footer">
+  <view class="profile-footer" bindlongpress="onAdminEntry">
     <wave-bg height="60"></wave-bg>
     <text class="footer-hint">三岔河镇朵腊河底寄宿制学校</text>
   </view>

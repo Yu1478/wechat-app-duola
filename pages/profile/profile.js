@@ -1,12 +1,17 @@
 // pages/profile/profile.js
 const app = getApp()
+const { callLocal } = require('../../utils/localData')
 
 Page({
   data: {
     nickname: '小诗人',
     avatarUrl: '',
     likedCount: 0,
-    commentedCount: 0
+    commentedCount: 0,
+    myComments: [],
+    recentComments: [],
+    likedPoems: [],
+    activeList: ''
   },
   onShow() {
     const liked = app.globalData.likedPoems || []
@@ -16,9 +21,28 @@ Page({
     this.setData({
       likedCount: liked.length,
       commentedCount: comments.length,
+      myComments: comments,
+      recentComments: comments.slice(0, 3),
       nickname,
       avatarUrl
     })
+    this.loadLikedPoems(liked)
+  },
+  loadLikedPoems(likedIds) {
+    if (!likedIds || likedIds.length === 0) {
+      this.setData({ likedPoems: [] })
+      return
+    }
+    const call = wx.cloud ? wx.cloud.callFunction : callLocal
+    call({
+      name: 'getPoems',
+      data: { action: 'all', limit: 200 }
+    }).then(res => {
+      const poems = res.result && res.result.data ? res.result.data : []
+      this.setData({
+        likedPoems: poems.filter(item => likedIds.includes(item._id))
+      })
+    }).catch(() => this.setData({ likedPoems: [] }))
   },
   onEditProfile() {
     wx.showModal({
@@ -70,25 +94,24 @@ Page({
     })
   },
   onViewLiked() {
-    const likedIds = app.globalData.likedPoems || []
-    if (likedIds.length === 0) {
-      wx.showToast({ title: '还没有点赞过诗歌', icon: 'none' })
-      return
-    }
-    wx.navigateTo({
-      url: `/pages/square/square?keyword=&likedIds=${likedIds.join(',')}`
-    })
+    this.setData({ activeList: this.data.activeList === 'liked' ? '' : 'liked' })
   },
   onViewComments() {
-    const comments = app.globalData.myComments || []
-    if (comments.length === 0) {
-      wx.showToast({ title: '还没有发表过评论', icon: 'none' })
-      return
+    this.setData({ activeList: this.data.activeList === 'comments' ? '' : 'comments' })
+  },
+  goSquare() {
+    wx.switchTab({ url: '/pages/square/square' })
+  },
+  onCommentTap(e) {
+    const poemId = e.currentTarget.dataset.id
+    if (poemId) {
+      wx.navigateTo({ url: `/pages/detail/detail?id=${poemId}` })
     }
-    wx.showModal({
-      title: '我的评论',
-      content: `共 ${comments.length} 条评论`,
-      showCancel: false
-    })
+  },
+  onLikedPoemTap(e) {
+    const poemId = e.currentTarget.dataset.id
+    if (poemId) {
+      wx.navigateTo({ url: `/pages/detail/detail?id=${poemId}` })
+    }
   }
 })

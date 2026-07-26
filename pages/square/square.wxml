@@ -4,9 +4,22 @@
 
   <!-- 筛选栏 -->
   <view class="filter-bar">
+    <view class="search-box">
+      <input class="search-input" placeholder="搜索诗歌标题、作者或正文" value="{{keyword}}" bindinput="onSearchInput" bindconfirm="onSearch" confirm-type="search" />
+      <text class="search-action" wx:if="{{keyword}}" bindtap="onClearSearch">清除</text>
+      <text class="search-action primary" wx:else bindtap="onSearch">搜索</text>
+    </view>
+    <view class="active-filter" wx:if="{{likedIds.length > 0}}">
+      <text>正在查看我的点赞</text>
+      <text class="active-filter-clear" bindtap="onClearLikedFilter">查看全部</text>
+    </view>
+    <view class="active-filter" wx:elif="{{keyword}}">
+      <text>搜索：{{keyword}}</text>
+      <text class="active-filter-clear" bindtap="onClearSearch">清除</text>
+    </view>
     <view class="filter-row">
       <view class="filter-btn" bindtap="toggleFilter">
-        <text>{{selectedGrade}} / {{selectedTheme}}</text>
+        <text>{{selectedTheme}}</text>
         <text class="filter-arrow">{{showFilter ? '▲' : '▼'}}</text>
       </view>
       <view class="sort-row">
@@ -18,12 +31,6 @@
 
   <!-- 筛选面板 -->
   <view class="filter-panel" wx:if="{{showFilter}}">
-    <view class="filter-group">
-      <text class="filter-group-title">年级</text>
-      <view class="filter-options">
-        <text class="filter-option {{item === selectedGrade ? 'active' : ''}}" wx:for="{{grades}}" wx:key="index" data-value="{{item}}" bindtap="selectGrade">{{item}}</text>
-      </view>
-    </view>
     <view class="filter-group">
       <text class="filter-group-title">主题</text>
       <view class="filter-options">
@@ -37,7 +44,7 @@
     <view class="loading-spinner" wx:if="{{loading}}"></view>
 
     <block wx:for="{{poems}}" wx:key="_id">
-      <poem-card poem="{{item}}"></poem-card>
+      <poem-card poem="{{item}}" keyword="{{keyword}}"></poem-card>
     </block>
 
     <view class="load-more" wx:if="{{loadingMore}}">
@@ -51,6 +58,7 @@
 
     <view class="empty-tip" wx:if="{{!loading && poems.length === 0}}">
       <text>🌊 没有找到匹配的诗歌</text>
+      <button class="empty-action-btn" bindtap="resetFilters">查看全部诗歌</button>
     </view>
   </scroll-view>
 </view>

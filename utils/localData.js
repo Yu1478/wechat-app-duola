@@ -24,6 +24,14 @@ const poems = [
   { _id:'20', title:'大人的烦恼', author:'王晓娟', grade:'五年级', age:10, teacher:'邵莹婷', theme:'生活', content:'大人的烦恼\n像一座大山\n压得他们喘不过气\n可是\n他们还是笑着\n把最好的留给我们', likes:11, views:75, recommended:true, status:'published', imageUrl:'' },
 ]
 
+const comments = [
+  { _id: 'c1', poemId: '4', content: '我很喜欢这首诗，像真的能摸到冬天。', nickname: '李思雨', status: 'approved', createTime: '2026-07-21 14:20', updateTime: '2026-07-21 14:20' },
+  { _id: 'c2', poemId: '7', content: '书的比喻很有意思，想象力很强。', nickname: '周子涵', status: 'approved', createTime: '2026-07-21 15:05', updateTime: '2026-07-21 15:05' },
+  { _id: 'c3', poemId: '16', content: '稻海这个想法太妙了，特别有画面感。', nickname: '王雨辰', status: 'approved', createTime: '2026-07-21 16:48', updateTime: '2026-07-21 16:48' }
+]
+
+const recordings = []
+
 // 相关性评分
 function relevanceScore(text, keyword) {
   if (!text || !keyword) return 0
@@ -43,8 +51,21 @@ function relevanceScore(text, keyword) {
   return matchCount * 10
 }
 
+function escapeRegex(input) {
+  return String(input || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function formatTime(date = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
 // 模拟云函数调用
 function callLocal(name, data) {
+  if (typeof name === 'object' && name !== null) {
+    data = name.data || {}
+    name = name.name
+  }
   return new Promise((resolve) => {
     setTimeout(() => {
       if (name === 'getPoems') {
@@ -53,10 +74,15 @@ function callLocal(name, data) {
         if (data.action === 'hot') result.sort((a,b) => (b.likes||0) - (a.likes||0))
         if (data.grade) result = result.filter(p => p.grade === data.grade)
         if (data.theme) result = result.filter(p => p.theme === data.theme)
-        if (data.keyword) {
-          const kw = data.keyword
-          result = result.filter(p => p.title.toLowerCase().includes(kw.toLowerCase()) || p.author.toLowerCase().includes(kw.toLowerCase()))
-          result = result.map(p => ({ ...p, _score: Math.max(relevanceScore(p.title, kw), relevanceScore(p.author, kw)) }))
+        const kw = String(data.keyword || '').trim()
+        if (kw) {
+          const regex = new RegExp(escapeRegex(kw), 'i')
+          result = result.filter(p =>
+            regex.test(p.title) ||
+            regex.test(p.author) ||
+            regex.test(p.content)
+          )
+          result = result.map(p => ({ ...p, _score: Math.max(relevanceScore(p.title, kw), relevanceScore(p.author, kw), relevanceScore(p.content, kw)) }))
           result.sort((a,b) => b._score - a._score)
         }
         const page = data.page || 1
@@ -66,6 +92,85 @@ function callLocal(name, data) {
       } else if (name === 'getPoemDetail') {
         const poem = poems.find(p => p._id === data.poemId)
         resolve({ result: { data: poem || null } })
+      } else if (name === 'getComments') {
+        const poemComments = comments
+          .filter(c => c.poemId === data.poemId)
+          .map(c => ({ ...c, isMine: c.isMine || (!!data.ownerToken && c.ownerToken === data.ownerToken) }))
+          .sort((a, b) => String(b.createTime).localeCompare(String(a.createTime)))
+        resolve({ result: { data: poemComments } })
+      } else if (name === 'addComment') {
+        const content = String(data.content || '').trim()
+        const poemId = String(data.poemId || '').trim()
+        if (!content || !poemId) {
+          resolve({ result: { success: false } })
+          return
+        }
+        const record = {
+          _id: `c_${Date.now()}`,
+          poemId,
+          content,
+          nickname: String(data.nickname || '小诗人').trim() || '小诗人',
+          ownerToken: data.ownerToken || '',
+          isMine: true,
+          status: 'approved',
+          createTime: formatTime(),
+          updateTime: formatTime()
+        }
+        comments.unshift(record)
+        resolve({ result: { success: true, data: record } })
+      } else if (name === 'manageComment') {
+        if (data.action === 'list') {
+          const list = comments.filter(c => c.status === 'approved')
+          resolve({ result: { comments: list } })
+        } else if (data.action === 'delete' && data.commentId) {
+          const item = comments.find(c => c._id === data.commentId)
+          if (item) comments.splice(comments.indexOf(item), 1)
+          resolve({ result: { success: !!item } })
+        } else if (data.action === 'deleteOwn' && data.commentId) {
+          const item = comments.find(c => c._id === data.commentId && (c.isMine || (data.ownerToken && c.ownerToken === data.ownerToken)))
+          if (item) comments.splice(comments.indexOf(item), 1)
+          resolve({ result: { success: !!item } })
+        } else {
+          resolve({ result: { success: false } })
+        }
+      } else if (name === 'getRecordings') {
+        const poemRecordings = recordings
+          .filter(r => r.poemId === data.poemId)
+          .sort((a, b) => (b.likes || 0) - (a.likes || 0) || String(b.createTime).localeCompare(String(a.createTime)))
+        resolve({ result: { data: poemRecordings } })
+      } else if (name === 'addRecording') {
+        const poemId = String(data.poemId || '').trim()
+        const fileID = String(data.fileID || '').trim()
+        if (!poemId || !fileID) {
+          resolve({ result: { success: false } })
+          return
+        }
+        const record = {
+          _id: `r_${Date.now()}`,
+          poemId,
+          fileID,
+          nickname: String(data.nickname || '小诗人').trim() || '小诗人',
+          duration: Number(data.duration) || 0,
+          likes: 0,
+          isMine: true,
+          status: 'approved',
+          createTime: formatTime(),
+          updateTime: formatTime()
+        }
+        recordings.unshift(record)
+        resolve({ result: { success: true, data: record } })
+      } else if (name === 'manageRecording') {
+        if (data.action === 'like' && data.recordingId) {
+          const item = recordings.find(r => r._id === data.recordingId)
+          if (item) item.likes = Math.max(0, (item.likes || 0) + (data.liked ? 1 : -1))
+          resolve({ result: { success: !!item } })
+        } else if (data.action === 'deleteOwn' && data.recordingId) {
+          const item = recordings.find(r => r._id === data.recordingId && r.isMine)
+          if (item) recordings.splice(recordings.indexOf(item), 1)
+          resolve({ result: { success: !!item } })
+        } else {
+          resolve({ result: { success: false } })
+        }
       } else {
         resolve({ result: { success: true } })
       }
@@ -73,4 +178,4 @@ function callLocal(name, data) {
   })
 }
 
-module.exports = { poems, callLocal }
+module.exports = { poems, comments, recordings, callLocal }

@@ -4,6 +4,15 @@ const cloud = require('wx-server-sdk')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 
+function normalizeAge(value) {
+  const age = parseInt(value, 10)
+  return Number.isFinite(age) && age > 0 ? age : ''
+}
+
+function readAge(poem) {
+  return normalizeAge(poem.age || poem['年龄'] || poem.authorAge)
+}
+
 exports.main = async (event, context) => {
   const { poems } = event
 
@@ -33,7 +42,7 @@ exports.main = async (event, context) => {
               title: poem.title || '未命名',
               author: poem.author || '佚名',
               grade: poem.grade || '四年级',
-              age: parseInt(poem.age) || 0,
+              age: readAge(poem),
               teacher: poem.teacher || '',
               theme: poem.theme || '其他',
               content: poem.content || '',

@@ -1,15 +1,26 @@
 <view class="poem-card" bindtap="onTap">
   <view class="card-header">
-    <view class="card-title">{{poem.title}}</view>
+    <view class="card-title">
+      <block wx:for="{{titleSegments}}" wx:key="index">
+        <text class="{{item.highlighted ? 'keyword-highlight' : ''}}">{{item.text}}</text>
+      </block>
+    </view>
     <view class="card-author">
-      <text class="author-name">{{poem.author}}</text>
-      <text class="author-meta">{{poem.grade}}年级 · {{poem.age}}岁</text>
+      <text class="author-name">
+        <block wx:for="{{authorSegments}}" wx:key="index">
+          <text class="{{item.highlighted ? 'keyword-highlight' : ''}}">{{item.text}}</text>
+        </block>
+      </text>
+      <text class="author-meta" wx:if="{{ageText}}">{{ageText}}</text>
     </view>
   </view>
-  <view class="card-excerpt">{{poem.excerpt || ''}}</view>
+  <view class="card-excerpt">
+    <block wx:for="{{excerptSegments}}" wx:key="index">
+      <text class="{{item.highlighted ? 'keyword-highlight' : ''}}">{{item.text}}</text>
+    </block>
+  </view>
   <view class="card-footer">
     <view class="card-tags">
-      <text class="tag tag-grade">{{poem.grade}}年级</text>
       <text class="tag tag-theme">{{poem.theme}}</text>
     </view>
     <view class="card-stats">

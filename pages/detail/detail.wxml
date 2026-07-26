@@ -6,36 +6,37 @@
 
   <block wx:if="{{poem}}">
     <!-- 诗歌主体 -->
-    <view class="poem-container">
+    <view class="poem-container {{displayBgImage ? 'has-bg-image' : ''}}">
       <!-- 背景装饰 -->
       <view class="poem-bg-deco">
         <view class="deco-shell">🐚</view>
         <view class="deco-star">⭐</view>
       </view>
 
-      <!-- 标题 -->
-      <view class="poem-title">{{poem.title}}</view>
+      <view class="poem-reading-area {{displayBgImage ? 'has-text-bg' : ''}}">
+        <image class="poem-text-bg" wx:if="{{displayBgImage}}" src="{{displayBgImage}}" mode="aspectFill"></image>
+        <view class="poem-text-mask" wx:if="{{displayBgImage}}" style="{{bgImageMaskStyle}}"></view>
 
-      <!-- 作者信息 -->
-      <view class="poem-author-info">
-        <text class="poem-author">{{poem.author}}</text>
-        <text class="poem-meta">{{poem.grade}}年级 · {{poem.age}}岁</text>
-        <text class="poem-teacher" wx:if="{{poem.teacher}}">指导老师：{{poem.teacher}}</text>
-      </view>
+        <!-- 标题 -->
+        <view class="poem-title">{{poem.title}}</view>
 
-      <!-- 正文 -->
-      <view class="poem-body">
-        <text class="poem-content">{{poem.content}}</text>
-      </view>
+        <!-- 作者信息 -->
+        <view class="poem-author-info">
+          <text class="poem-author">{{poem.author}}</text>
+          <text class="poem-meta" wx:if="{{ageText}}">{{ageText}}</text>
+          <text class="poem-teacher" wx:if="{{poem.teacher}}">指导老师：{{poem.teacher}}</text>
+        </view>
 
-      <!-- 配图 -->
-      <view class="poem-image" wx:if="{{poem.imageUrl}}">
-        <image src="{{poem.imageUrl}}" mode="widthFix" lazy-load></image>
+        <!-- 正文 -->
+        <view class="poem-body">
+          <view class="poem-content">
+            <view class="poem-line {{item ? '' : 'poem-line-gap'}}" wx:for="{{poemLines}}" wx:key="index">{{item}}</view>
+          </view>
+        </view>
       </view>
 
       <!-- 主题标签 -->
       <view class="poem-tags">
-        <text class="tag tag-grade">{{poem.grade}}</text>
         <text class="tag tag-theme">{{poem.theme}}</text>
       </view>
 
@@ -49,19 +50,92 @@
           <text>👁 {{poem.views || 0}}</text>
         </view>
         <view class="read-btn {{isRecording ? 'recording' : ''}}" bindtap="toggleRecording">
-          <text>{{isRecording ? '⏹ 停止' : '🎤 朗读'}}</text>
-        </view>
-        <view class="read-btn {{audioPlaying ? 'playing' : ''}}" bindtap="playAudio" wx:if="{{audioFileID}}">
-          <text>{{audioPlaying ? '⏸ 暂停' : '▶ 播放'}}</text>
+          <text>{{isRecording ? '⏹ 停止录音' : '🎤 朗读这首诗'}}</text>
         </view>
       </view>
 
+      <!-- 朗读榜 -->
+      <view class="recordings-section {{showRecordingsPanel ? '' : 'collapsed'}}">
+        <view class="recordings-header" bindtap="toggleRecordingsPanel">
+          <view class="recordings-heading">
+            <text class="recordings-title">朗读榜</text>
+            <text class="recordings-subtitle">{{showRecordingsPanel ? '把这首诗读给大家听' : '点开听同学们的朗读'}}</text>
+          </view>
+          <view class="recordings-count">
+            <text class="recordings-count-num">{{recordings.length}}</text>
+            <text class="recordings-count-label">条声音</text>
+          </view>
+        </view>
+
+        <view class="comment-loading" wx:if="{{showRecordingsPanel && recordingsLoading}}">
+          <view class="loading-spinner"></view>
+          <text>录音加载中…</text>
+        </view>
+
+        <view class="recording-list" wx:if="{{showRecordingsPanel && !recordingsLoading}}">
+          <view class="recording-draft" wx:if="{{pendingRecordingPath}}">
+            <view class="recording-draft-main">
+              <view class="recording-draft-title">待发布朗读</view>
+              <view class="recording-draft-sub">先试听，满意后再发布到朗读榜</view>
+            </view>
+            <view class="recording-draft-actions">
+              <button class="draft-btn" bindtap="playPendingRecording">{{playingRecordingId === 'pending' && audioPlaying ? '暂停' : '试听'}}</button>
+              <button class="draft-btn ghost" bindtap="discardPendingRecording">重录</button>
+              <button class="draft-btn primary" bindtap="publishPendingRecording">{{uploadingRecording ? '发布中...' : '发布'}}</button>
+            </view>
+          </view>
+          <block wx:for="{{recordings}}" wx:key="_id" wx:for-index="recordingIndex">
+            <view class="recording-item {{recordingIndex < 3 ? 'top' : ''}}" wx:if="{{showAllRecordings || recordingIndex < 3}}">
+              <view class="recording-rank-wrap">
+                <view class="recording-rank">{{recordingIndex + 1}}</view>
+                <text class="recording-rank-label" wx:if="{{recordingIndex < 3}}">TOP</text>
+              </view>
+              <view class="recording-main">
+                <view class="recording-topline">
+                  <view class="recording-info">
+                    <view class="recording-name">{{item.nickname || '匿名用户'}}</view>
+                    <view class="recording-time">{{item.createTime || ''}}</view>
+                  </view>
+                  <button class="recording-icon-btn {{playingRecordingId === item._id && audioPlaying ? 'playing' : ''}}" data-id="{{item._id}}" bindtap="playRecording">
+                    <text>{{playingRecordingId === item._id && audioPlaying ? '暂停' : '播放'}}</text>
+                  </button>
+                </view>
+                <view class="recording-wave {{playingRecordingId === item._id && audioPlaying ? 'active' : ''}}">
+                  <view class="wave-bar bar-1"></view>
+                  <view class="wave-bar bar-2"></view>
+                  <view class="wave-bar bar-3"></view>
+                  <view class="wave-bar bar-4"></view>
+                  <view class="wave-bar bar-5"></view>
+                  <view class="wave-bar bar-6"></view>
+                  <view class="wave-bar bar-7"></view>
+                  <view class="wave-bar bar-8"></view>
+                </view>
+                <view class="recording-actions">
+                  <button class="recording-like {{item.liked ? 'liked' : ''}}" data-id="{{item._id}}" bindtap="toggleRecordingLike">
+                    {{item.liked ? '已赞' : '点赞'}} · {{item.likes || 0}}
+                  </button>
+                  <button class="recording-delete" wx:if="{{item.isMine}}" data-id="{{item._id}}" bindtap="deleteRecording">删除</button>
+                </view>
+              </view>
+            </view>
+          </block>
+          <button class="recordings-toggle" wx:if="{{recordings.length > 3}}" bindtap="toggleRecordingsView">
+            {{showAllRecordings ? '收起录音' : '查看全部录音'}}
+          </button>
+          <view class="empty-comments" wx:if="{{recordings.length === 0}}">
+            <text>还没有朗读录音，来读出第一段声音吧</text>
+            <button class="empty-action-btn" bindtap="toggleRecording">朗读这首诗</button>
+          </view>
+        </view>
+      </view>
+
+      <button class="share-inline-btn" open-type="share">📤 分享这首诗</button>
+
       <!-- 背景图上传 -->
       <view class="bg-upload-area" bindtap="uploadBgImage">
-        <image wx:if="{{bgImageFileID}}" src="{{bgImageFileID}}" mode="aspectFill" class="bg-preview"></image>
-        <view class="bg-upload-hint" wx:else>
-          <text>📷 点击上传诗歌背景图</text>
-          <text class="bg-upload-sub">学生/老师可上传配图</text>
+        <view class="bg-upload-hint">
+          <text>{{bgUploading ? '图片提交中...' : (displayBgImage ? '推荐新的背景图' : '推荐背景图')}}</text>
+          <text class="bg-upload-sub">{{imageSubmissionNotice || '给老师提交一张适合这首诗的图片'}}</text>
         </view>
       </view>
     </view>
@@ -69,34 +143,45 @@
     <!-- 评论区域 -->
     <view class="comments-section">
       <view class="comments-header">
-        <text class="comments-title">💬 精选评论</text>
+        <text class="comments-title">💬 全部评论</text>
         <text class="comments-count">{{comments.length}}条</text>
       </view>
 
+      <view class="comment-notice" wx:if="{{commentNotice}}">
+        <text>{{commentNotice}}</text>
+      </view>
+
+      <view class="comment-loading" wx:if="{{commentsLoading}}">
+        <view class="loading-spinner"></view>
+        <text>评论加载中…</text>
+      </view>
+
       <!-- 评论列表 -->
-      <view class="comment-list">
+      <view class="comment-list" wx:if="{{!commentsLoading}}">
         <view class="comment-item" wx:for="{{comments}}" wx:key="_id">
           <view class="comment-avatar">{{item.nickname ? item.nickname[0] : '匿'}}</view>
           <view class="comment-body">
             <view class="comment-nickname">{{item.nickname || '匿名用户'}}</view>
             <view class="comment-content">{{item.content}}</view>
-            <view class="comment-time">{{item.createTime || ''}}</view>
+            <view class="comment-meta-row">
+              <text class="comment-time">{{item.createTime || ''}}</text>
+              <text class="comment-delete" wx:if="{{item.isMine}}" data-id="{{item._id}}" bindtap="deleteComment">删除</text>
+            </view>
           </view>
         </view>
         <view class="empty-comments" wx:if="{{comments.length === 0}}">
           <text>还没有评论，快来留下你的感受吧 🌊</text>
+          <button class="empty-action-btn" bindtap="focusCommentInput">去写评论</button>
         </view>
       </view>
 
       <!-- 评论输入框 -->
       <view class="comment-input-bar safe-bottom">
         <input class="comment-input" placeholder="写下你的感受…" value="{{commentText}}" bindinput="onCommentInput" maxlength="200" />
-        <button class="submit-comment {{!commentText.trim() || submitting ? 'disabled' : ''}}" bindtap="submitComment" disabled="{{!commentText.trim() || submitting}}">
+        <button class="submit-comment {{!canSubmitComment ? 'disabled' : ''}}" bindtap="submitComment" disabled="{{!canSubmitComment}}">
           {{submitting ? '提交中…' : '发送'}}
         </button>
       </view>
     </view>
   </block>
 </scroll-view>
-<!-- 分享按钮放在 scroll-view 外（button open-type 不能在 scroll-view 内） -->
-<button class="share-float-btn" open-type="share" wx:if="{{poem}}">📤 分享这首诗</button>

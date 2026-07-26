@@ -11,7 +11,7 @@
   <!-- Tab导航 -->
   <view class="admin-tabs">
     <view class="tab-item {{activeTab === 0 ? 'active' : ''}}" data-index="0" bindtap="switchTab">诗歌管理</view>
-    <view class="tab-item {{activeTab === 1 ? 'active' : ''}}" data-index="1" bindtap="switchTab">评论审核</view>
+    <view class="tab-item {{activeTab === 1 ? 'active' : ''}}" data-index="1" bindtap="switchTab">图片审核</view>
     <view class="tab-item {{activeTab === 2 ? 'active' : ''}}" data-index="2" bindtap="switchTab">数据统计</view>
     <view class="tab-item {{activeTab === 3 ? 'active' : ''}}" data-index="3" bindtap="switchTab" wx:if="{{adminRole === 'super_admin'}}">管理员</view>
   </view>
@@ -21,23 +21,42 @@
     <view class="admin-header">
       <button class="btn-primary" bindtap="onNewPoem">＋ 发布新诗</button>
     </view>
+    <view class="poem-tools">
+      <input class="poem-search-input" placeholder="搜索标题、作者、主题或老师" value="{{poemSearchKeyword}}" bindinput="onPoemSearchInput" />
+      <view class="poem-filter-tabs">
+        <text
+          wx:for="{{poemFilterTabs}}"
+          wx:key="key"
+          class="poem-filter-tab {{poemBgFilter === item.key ? 'active' : ''}}"
+          data-key="{{item.key}}"
+          bindtap="onPoemBgFilterTap"
+        >{{item.label}}</text>
+      </view>
+    </view>
     <view class="admin-list">
-      <view class="admin-poem-item" wx:for="{{poems}}" wx:key="_id">
+      <view class="admin-poem-item" wx:for="{{filteredPoems}}" wx:key="_id">
+        <image class="poem-bg-thumb" wx:if="{{item.bgImageFileID || item.imageUrl}}" src="{{item.bgImageFileID || item.imageUrl}}" mode="aspectFill"></image>
         <view class="admin-poem-info">
           <view class="admin-poem-title">
             {{item.title}}
             <text class="status-badge {{item.status}}" wx:if="{{item.status === 'draft'}}">草稿</text>
             <text class="recommend-badge" wx:if="{{item.recommended}}">推荐</text>
+            <text class="bg-badge" wx:if="{{item.bgImageFileID || item.imageUrl}}">背景</text>
           </view>
           <view class="admin-poem-meta">{{item.author}} · {{item.grade}} · {{item.theme}} · ❤{{item.likes || 0}} · 👁{{item.views || 0}}</view>
         </view>
         <view class="admin-poem-actions">
           <text class="action-btn edit" data-id="{{item._id}}" bindtap="onEditPoem">编辑</text>
-          <text class="action-btn toggle" data-id="{{item._id}}" bindtap="toggleRecommend">{{item.recommended ? '取消推荐' : '推荐'}}</text>
-          <text class="action-btn status" data-id="{{item._id}}" bindtap="toggleStatus">{{item.status === 'published' ? '下架' : '上架'}}</text>
-          <text class="action-btn delete" data-id="{{item._id}}" bindtap="onDeletePoem">删除</text>
+          <text class="action-btn more" data-id="{{item._id}}" bindtap="togglePoemMore">更多</text>
+        </view>
+        <view class="poem-more-panel" wx:if="{{openMorePoemId === item._id}}">
+          <text class="more-action" data-id="{{item._id}}" bindtap="toggleRecommend">{{item.recommended ? '取消推荐' : '设为推荐'}}</text>
+          <text class="more-action" data-id="{{item._id}}" bindtap="toggleStatus">{{item.status === 'published' ? '下架诗歌' : '上架诗歌'}}</text>
+          <text class="more-action" wx:if="{{item.bgImageFileID || item.imageUrl}}" data-id="{{item._id}}" bindtap="onClearBgImage">删除背景</text>
+          <text class="more-action danger" data-id="{{item._id}}" bindtap="onDeletePoem">删除诗歌</text>
         </view>
       </view>
+      <view class="empty-tip" wx:if="{{filteredPoems.length === 0 && !loading}}">没有匹配的诗歌</view>
     </view>
 
     <!-- 编辑器弹窗 -->
@@ -56,7 +75,7 @@
         <view class="form-row">
           <view class="form-group half">
             <text class="form-label">年级</text>
-            <picker mode="selector" range="{{['四年级','五年级','六年级']}}" value="{{['四年级','五年级','六年级'].indexOf(form.grade)}}" data-field="grade" bindchange="onFormChange">
+            <picker mode="selector" range="{{['四年级','五年级','六年级']}}" value="{{['四年级','五年级','六年级'].indexOf(form.grade)}}" data-field="grade" bindchange="onPickerChange">
               <view class="form-input picker">{{form.grade}}</view>
             </picker>
           </view>
@@ -71,7 +90,7 @@
         </view>
         <view class="form-group">
           <text class="form-label">主题</text>
-          <picker mode="selector" range="{{['自然','想象','生活','成长','书与学习','其他']}}" value="{{['自然','想象','生活','成长','书与学习','其他'].indexOf(form.theme)}}" data-field="theme" bindchange="onFormChange">
+          <picker mode="selector" range="{{['自然','想象','生活','成长','书与学习','其他']}}" value="{{['自然','想象','生活','成长','书与学习','其他'].indexOf(form.theme)}}" data-field="theme" bindchange="onPickerChange">
             <view class="form-input picker">{{form.theme}}</view>
           </picker>
         </view>
@@ -80,10 +99,10 @@
           <textarea class="form-textarea" placeholder="输入诗歌正文..." value="{{form.content}}" data-field="content" bindinput="onFormChange" maxlength="3000" />
         </view>
         <view class="form-group">
-          <text class="form-label">配图（需先填标题和作者）</text>
+          <text class="form-label">诗歌背景图（管理员直接设置）</text>
           <view class="upload-area" bindtap="onImageUpload">
             <image wx:if="{{form.imageUrl}}" src="{{form.imageUrl}}" mode="aspectFill" class="preview-image"></image>
-            <text wx:else>点击上传配图</text>
+            <text wx:else>点击上传背景图</text>
           </view>
         </view>
         <view class="form-group">
@@ -98,32 +117,64 @@
     </view>
   </scroll-view>
 
-  <!-- Tab 1: 评论审核 -->
+  <!-- Tab 1: 图片审核 -->
   <scroll-view scroll-y class="tab-content" wx:if="{{activeTab === 1}}">
-    <view class="comment-section">
-      <view class="section-title">待审核 ({{pendingComments.length}})</view>
-      <view class="comment-item" wx:for="{{pendingComments}}" wx:key="_id">
-        <view class="comment-info">
-          <text class="comment-author">{{item.nickname || '匿名'}}</text>
-          <text class="comment-poem-title">《{{item.poemTitle || ''}}》</text>
-        </view>
-        <text class="comment-content">{{item.content}}</text>
-        <view class="comment-actions">
-          <text class="action-btn approve" data-id="{{item._id}}" bindtap="onApproveComment">通过</text>
-          <text class="action-btn delete" data-id="{{item._id}}" bindtap="onRejectComment">拒绝</text>
-        </view>
-      </view>
-      <view class="empty-tip" wx:if="{{pendingComments.length === 0 && !commentsLoading}}">暂无待审核评论</view>
+    <view class="published-result" wx:if="{{lastPublishedBg}}">
+      <text class="published-title">已发布背景</text>
+      <text class="published-meta">《{{lastPublishedBg.poemTitle}}》 · {{lastPublishedBg.bgImageOpacity}}% 显示强度</text>
     </view>
+
     <view class="comment-section">
-      <view class="section-title">已通过 ({{approvedComments.length}})</view>
-      <view class="comment-item" wx:for="{{approvedComments}}" wx:key="_id">
-        <view class="comment-info">
-          <text class="comment-author">{{item.nickname || '匿名'}}</text>
-          <text class="comment-poem-title">《{{item.poemTitle || ''}}》</text>
+      <view class="section-title">待审背景图片 ({{pendingImages.length}})</view>
+      <view class="image-review-card" wx:for="{{pendingImages}}" wx:key="_id">
+        <view class="image-review-preview">
+          <image class="review-bg-image" src="{{item.fileID}}" mode="aspectFill"></image>
+          <view class="review-bg-mask" style="{{item.bgImageMaskStyle}}"></view>
+          <view class="review-poem-title">{{item.poemTitle || '诗歌标题'}}</view>
+          <view class="review-poem-author">{{item.poemAuthor || item.uploaderName || '小诗人'}}</view>
+          <view class="review-poem-lines">
+            <text wx:for="{{item.poemLines}}" wx:for-item="line" wx:key="index">{{line}}</text>
+            <text wx:if="{{item.poemLines.length === 0}}">诗歌正文会显示在这里</text>
+          </view>
         </view>
-        <text class="comment-content">{{item.content}}</text>
+        <view class="image-review-body">
+          <view class="comment-info">
+            <text class="comment-author">{{item.uploaderName || '匿名用户'}}</text>
+            <text class="comment-poem-title">《{{item.poemTitle || ''}}》</text>
+          </view>
+          <text class="comment-content">提交时间：{{item.createTime || ''}}</text>
+          <view class="image-opacity-control">
+            <view class="image-opacity-header">
+              <text>背景显示强度</text>
+              <text>{{item.bgImageOpacity}}%</text>
+            </view>
+            <view class="opacity-presets">
+              <text class="preset-btn" data-id="{{item._id}}" data-value="25" bindtap="onPendingImagePresetTap">极淡</text>
+              <text class="preset-btn" data-id="{{item._id}}" data-value="55" bindtap="onPendingImagePresetTap">柔和</text>
+              <text class="preset-btn" data-id="{{item._id}}" data-value="85" bindtap="onPendingImagePresetTap">清晰</text>
+            </view>
+            <slider min="0" max="100" step="5" value="{{item.bgImageOpacity}}" data-id="{{item._id}}" activeColor="#F5A623" backgroundColor="#E7DDCB" block-size="18" bindchanging="onPendingImageOpacityChange" bindchange="onPendingImageOpacityChange" />
+          </view>
+          <view class="comment-actions">
+            <text class="action-btn approve" data-id="{{item._id}}" bindtap="onApproveImage">{{publishingImageId === item._id ? '发布中...' : '通过并发布'}}</text>
+            <text class="action-btn delete" data-id="{{item._id}}" bindtap="onRejectImage">删除</text>
+          </view>
+        </view>
       </view>
+      <view class="empty-tip" wx:if="{{pendingImages.length === 0 && !imagesLoading}}">暂无待审背景图片</view>
+    </view>
+
+    <view class="comment-section">
+      <view class="section-title">已发布背景 ({{bgPoems.length}})</view>
+      <view class="published-bg-item" wx:for="{{bgPoems}}" wx:key="_id">
+        <image class="published-bg-thumb" src="{{item.bgImageFileID || item.imageUrl}}" mode="aspectFill"></image>
+        <view class="published-bg-info">
+          <text class="comment-author">《{{item.title}}》</text>
+          <text class="comment-poem-title">{{item.author}} · {{item.bgImageOpacity || 45}}% 显示强度</text>
+        </view>
+        <text class="action-btn clear-bg" data-id="{{item._id}}" bindtap="onClearBgImage">删除背景</text>
+      </view>
+      <view class="empty-tip" wx:if="{{bgPoems.length === 0}}">暂无已发布背景</view>
     </view>
   </scroll-view>
 
@@ -133,7 +184,14 @@
       <view class="stats-card"><text class="stats-number">{{stats.totalPoems || 0}}</text><text class="stats-label">诗歌总数</text></view>
       <view class="stats-card"><text class="stats-number">{{stats.totalLikes || 0}}</text><text class="stats-label">总点赞</text></view>
       <view class="stats-card"><text class="stats-number">{{stats.totalViews || 0}}</text><text class="stats-label">总浏览</text></view>
-      <view class="stats-card"><text class="stats-number">{{stats.pendingComments || 0}}</text><text class="stats-label">待审评论</text></view>
+      <view class="stats-card stats-card-action" bindtap="jumpToImageAudit"><text class="stats-number">{{stats.pendingImages || 0}}</text><text class="stats-label">待审图片</text></view>
+    </view>
+    <view class="stats-danger-panel">
+      <view class="stats-danger-copy">
+        <text class="stats-danger-title">测试数据清理</text>
+        <text class="stats-danger-desc">清零浏览量、诗歌点赞和朗读点赞，不删除作品内容。</text>
+      </view>
+      <button class="stats-danger-btn" bindtap="onResetEngagementStats">清空测试统计</button>
     </view>
   </scroll-view>
 

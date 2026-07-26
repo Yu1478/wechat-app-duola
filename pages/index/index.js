@@ -16,6 +16,7 @@ Page({
     this.loadLatestPoems()
   },
   onShow() {
+    this.loadTopPoems()
     if (this.data.latestPoems.length > 0) {
       this.loadLatestPoems()
     }
@@ -27,7 +28,8 @@ Page({
       data: { action: 'hot', limit: 3 }
     }).then(res => {
       if (res.result && res.result.data) {
-        this.setData({ topPoems: res.result.data })
+        const rankedPoems = res.result.data.filter(item => Number(item.likes || 0) > 0)
+        this.setData({ topPoems: rankedPoems })
       }
     }).catch(() => {})
   },
@@ -35,7 +37,7 @@ Page({
     const call = wx.cloud ? wx.cloud.callFunction : callLocal
     call({
       name: 'getPoems',
-      data: { action: 'latest', limit: 10 }
+      data: { action: 'latest', limit: 5 }
     }).then(res => {
       if (res.result && res.result.data) {
         this.setData({ latestPoems: res.result.data, loading: false })
@@ -95,5 +97,8 @@ Page({
       },
       fail(err) { console.error('跳转失败:', err) }
     })
+  },
+  goSquare() {
+    wx.switchTab({ url: '/pages/square/square' })
   }
 })
