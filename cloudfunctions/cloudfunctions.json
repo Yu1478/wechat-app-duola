@@ -21,6 +21,27 @@
     }
   },
   {
+    "name": "getArtworks",
+    "version": "1.0.0",
+    "permissions": {
+      "openapi": []
+    }
+  },
+  {
+    "name": "getArtworkDetail",
+    "version": "1.0.0",
+    "permissions": {
+      "openapi": []
+    }
+  },
+  {
+    "name": "manageArtwork",
+    "version": "1.0.0",
+    "permissions": {
+      "openapi": []
+    }
+  },
+  {
     "name": "likePoem",
     "version": "1.0.0",
     "permissions": {

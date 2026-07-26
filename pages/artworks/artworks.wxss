@@ -1,0 +1,75 @@
+@import "../square/square.wxss";
+
+.artwork-list {
+  flex: 1;
+  height: calc(100vh - 190rpx);
+  padding: 0 30rpx 30rpx;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.column-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18rpx;
+}
+
+.column-card {
+  overflow: hidden;
+  border-radius: 22rpx;
+  background: #FFFFFF;
+  border: 2rpx solid rgba(245,166,35,0.14);
+  box-shadow: 0 4rpx 18rpx rgba(0,0,0,0.05);
+}
+
+.column-card:active {
+  transform: scale(0.98);
+}
+
+.column-cover {
+  display: block;
+  width: 100%;
+  height: 220rpx;
+  background: #F5F5F0;
+}
+
+.column-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18rpx;
+  box-sizing: border-box;
+  background: linear-gradient(135deg, #E8F5E9, #FFF7E8);
+  color: #2D5016;
+  font-size: 30rpx;
+  font-weight: 900;
+  text-align: center;
+  font-family: "STSong", "SimSun", "Noto Serif SC", serif;
+}
+
+.column-info {
+  padding: 18rpx;
+}
+
+.column-title {
+  display: block;
+  font-size: 29rpx;
+  line-height: 1.35;
+  font-weight: 900;
+  color: #2D5016;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: "STSong", "SimSun", "Noto Serif SC", serif;
+}
+
+.column-count {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: #B09A72;
+}
+
+.sort-btn.active {
+  background: linear-gradient(135deg, #F5A623, #E8922C);
+}

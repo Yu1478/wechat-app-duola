@@ -2,6 +2,8 @@
   "pages": [
     "pages/index/index",
     "pages/square/square",
+    "pages/artworks/artworks",
+    "pages/artwork-detail/artwork-detail",
     "pages/detail/detail",
     "pages/profile/profile",
     "pages/admin/login",
@@ -29,6 +31,12 @@
         "text": "诗歌海滩",
         "iconPath": "images/tab_square.png",
         "selectedIconPath": "images/tab_square_active.png"
+      },
+      {
+        "pagePath": "pages/artworks/artworks",
+        "text": "绘画花园",
+        "iconPath": "images/tab_art.png",
+        "selectedIconPath": "images/tab_art_active.png"
       },
       {
         "pagePath": "pages/profile/profile",

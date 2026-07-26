@@ -12,8 +12,9 @@
   <view class="admin-tabs">
     <view class="tab-item {{activeTab === 0 ? 'active' : ''}}" data-index="0" bindtap="switchTab">诗歌管理</view>
     <view class="tab-item {{activeTab === 1 ? 'active' : ''}}" data-index="1" bindtap="switchTab">图片审核</view>
-    <view class="tab-item {{activeTab === 2 ? 'active' : ''}}" data-index="2" bindtap="switchTab">数据统计</view>
-    <view class="tab-item {{activeTab === 3 ? 'active' : ''}}" data-index="3" bindtap="switchTab" wx:if="{{adminRole === 'super_admin'}}">管理员</view>
+    <view class="tab-item {{activeTab === 2 ? 'active' : ''}}" data-index="2" bindtap="switchTab">绘画录入</view>
+    <view class="tab-item {{activeTab === 3 ? 'active' : ''}}" data-index="3" bindtap="switchTab">数据统计</view>
+    <view class="tab-item {{activeTab === 4 ? 'active' : ''}}" data-index="4" bindtap="switchTab" wx:if="{{adminRole === 'super_admin'}}">管理员</view>
   </view>
 
   <!-- Tab 0: 诗歌管理 -->
@@ -178,8 +179,97 @@
     </view>
   </scroll-view>
 
-  <!-- Tab 2: 数据统计 -->
+  <!-- Tab 2: 绘画录入 -->
   <scroll-view scroll-y class="tab-content" wx:if="{{activeTab === 2}}">
+    <view class="artwork-entry-card">
+      <view class="section-title">创建绘画专栏</view>
+      <view class="artwork-form-layout">
+        <view class="artwork-upload-box" bindtap="onColumnImageUpload">
+          <image wx:if="{{columnForm.imageFileID}}" src="{{columnForm.imageFileID}}" mode="aspectFill" class="artwork-upload-preview"></image>
+          <view wx:else class="artwork-upload-empty">
+            <text class="upload-main">{{columnUploading ? '上传中...' : '选择图片'}}</text>
+            <text class="upload-sub">专栏封面</text>
+          </view>
+        </view>
+        <view class="artwork-form-fields">
+          <view class="form-group">
+            <text class="form-label">专栏名称 *</text>
+            <input class="form-input" placeholder="例如：春天的颜色" value="{{columnForm.name}}" data-field="name" bindinput="onColumnFormChange" />
+          </view>
+          <button class="save-btn column-save-btn" bindtap="onSaveColumn">{{columnSaving ? '保存中...' : '创建专栏'}}</button>
+        </view>
+      </view>
+    </view>
+
+    <view class="artwork-entry-card">
+      <view class="section-title">录入绘画作品</view>
+      <view class="artwork-form-layout">
+        <view class="artwork-upload-box" bindtap="onArtworkImageUpload">
+          <image wx:if="{{artworkForm.imageFileID}}" src="{{artworkForm.imageFileID}}" mode="aspectFill" class="artwork-upload-preview"></image>
+          <view wx:else class="artwork-upload-empty">
+            <text class="upload-main">{{artworkUploading ? '上传中...' : '选择图片'}}</text>
+            <text class="upload-sub">绘画作品图片</text>
+          </view>
+        </view>
+        <view class="artwork-form-fields">
+          <view class="form-group">
+            <text class="form-label">所属专栏 *</text>
+            <picker mode="selector" range="{{artworkColumns}}" range-key="name" bindchange="onArtworkColumnChange">
+              <view class="form-input picker">{{selectedArtworkColumnName || '选择专栏'}}</view>
+            </picker>
+          </view>
+          <view class="form-group">
+            <text class="form-label">作者 *</text>
+            <input class="form-input" placeholder="学生姓名" value="{{artworkForm.author}}" data-field="author" bindinput="onArtworkFormChange" />
+          </view>
+          <view class="form-group">
+            <text class="form-label">关键词 *</text>
+            <input class="form-input" placeholder="例如：自然 春天 河流" value="{{artworkForm.keywords}}" data-field="keywords" bindinput="onArtworkFormChange" />
+            <text class="form-hint">关键词用于作品搜索和卡片说明，展示分组以专栏为准。</text>
+          </view>
+        </view>
+      </view>
+      <view class="editor-actions artwork-actions">
+        <button class="cancel-btn" bindtap="onResetArtworkForm">清空</button>
+        <button class="save-btn" bindtap="onSaveArtwork">{{artworkSaving ? '保存中...' : '保存并发布'}}</button>
+      </view>
+    </view>
+
+    <view class="comment-section">
+      <view class="section-title">绘画专栏 ({{artworkColumns.length}})</view>
+      <view class="artwork-admin-item" wx:for="{{artworkColumns}}" wx:key="_id">
+        <image class="artwork-admin-thumb" src="{{item.imageFileID || item.imageUrl}}" mode="aspectFill"></image>
+        <view class="admin-poem-info">
+          <view class="admin-poem-title">{{item.name}}</view>
+          <view class="admin-poem-meta">{{item.artworkCount || 0}} 件作品</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="comment-section">
+      <view class="section-title">已录入绘画 ({{artworks.length}})</view>
+      <view class="artwork-admin-item" wx:for="{{artworks}}" wx:key="_id">
+        <image class="artwork-admin-thumb" src="{{item.imageFileID || item.imageUrl}}" mode="aspectFill"></image>
+        <view class="admin-poem-info">
+          <view class="admin-poem-title">
+            {{item.author || '未命名作者'}}
+            <text class="status-badge draft" wx:if="{{item.status === 'draft'}}">已下架</text>
+            <text class="bg-badge">{{item.columnName || item.theme || '未分栏'}}</text>
+          </view>
+          <view class="admin-poem-meta">{{item.keywordText || item.description || ''}} · ❤{{item.likes || 0}} · 👁{{item.views || 0}}</view>
+        </view>
+        <view class="admin-poem-actions">
+          <text class="action-btn status" data-id="{{item._id}}" bindtap="onToggleArtworkStatus">{{item.status === 'draft' ? '上架' : '下架'}}</text>
+          <text class="action-btn delete" data-id="{{item._id}}" bindtap="onDeleteArtwork">删除</text>
+        </view>
+      </view>
+      <view class="empty-tip" wx:if="{{artworks.length === 0 && !artworkLoading}}">暂无绘画作品</view>
+      <view class="empty-tip" wx:if="{{artworkLoading}}">绘画作品加载中...</view>
+    </view>
+  </scroll-view>
+
+  <!-- Tab 3: 数据统计 -->
+  <scroll-view scroll-y class="tab-content" wx:if="{{activeTab === 3}}">
     <view class="stats-grid">
       <view class="stats-card"><text class="stats-number">{{stats.totalPoems || 0}}</text><text class="stats-label">诗歌总数</text></view>
       <view class="stats-card"><text class="stats-number">{{stats.totalLikes || 0}}</text><text class="stats-label">总点赞</text></view>
@@ -195,8 +285,8 @@
     </view>
   </scroll-view>
 
-  <!-- Tab 3: 管理员管理（仅超管） -->
-  <scroll-view scroll-y class="tab-content" wx:if="{{activeTab === 3 && adminRole === 'super_admin'}}">
+  <!-- Tab 4: 管理员管理（仅超管） -->
+  <scroll-view scroll-y class="tab-content" wx:if="{{activeTab === 4 && adminRole === 'super_admin'}}">
     <view class="admin-header">
       <button class="btn-primary" bindtap="onNewAdmin">＋ 添加管理员</button>
     </view>

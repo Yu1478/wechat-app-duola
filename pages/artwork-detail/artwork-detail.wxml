@@ -1,0 +1,38 @@
+<navigation-bar title="绘画详情" back="{{true}}" color="#2D5016" background="#FFF8E7"></navigation-bar>
+<scroll-view class="scrollarea" scroll-y enhanced show-scrollbar="{{false}}">
+  <view class="loading-spinner" wx:if="{{loading}}"></view>
+
+  <block wx:if="{{artwork}}">
+    <view class="artwork-detail">
+      <view class="artwork-stage" bindtap="previewImage">
+        <image wx:if="{{artwork.imageUrl || artwork.imageFileID}}" src="{{artwork.imageUrl || artwork.imageFileID}}" mode="widthFix"></image>
+        <view wx:else class="artwork-placeholder">
+          <text>{{artwork.theme || '绘画作品'}}</text>
+        </view>
+      </view>
+
+      <view class="artwork-info-panel">
+        <view class="artwork-title">{{artwork.title}}</view>
+        <view class="artwork-author-row">
+          <text>{{artwork.author}}</text>
+          <text wx:if="{{artwork.grade}}">{{artwork.grade}}年级</text>
+        </view>
+        <view class="artwork-teacher" wx:if="{{artwork.teacher}}">指导老师：{{artwork.teacher}}</view>
+        <view class="artwork-tags">
+          <text class="tag tag-theme">{{artwork.theme}}</text>
+          <text class="artwork-medium" wx:if="{{artwork.medium}}">{{artwork.medium}}</text>
+        </view>
+        <view class="artwork-desc" wx:if="{{artwork.description}}">{{artwork.description}}</view>
+
+        <view class="interaction-bar">
+          <view class="like-btn {{liked ? 'liked' : ''}}" bindtap="toggleLike">
+            <text class="like-icon">{{liked ? '❤️' : '🤍'}}</text>
+            <text class="like-count">{{artwork.likes || 0}}</text>
+          </view>
+          <view class="view-count">👁 {{artwork.views || 0}}</view>
+          <button class="share-inline-btn" open-type="share">分享作品</button>
+        </view>
+      </view>
+    </view>
+  </block>
+</scroll-view>

@@ -57,6 +57,13 @@ function makeIcon(hexColor, shape) {
         const ring = Math.abs(Math.sqrt((x-20)**2 + (y-20)**2) - 10) <= 2;
         const handle = x >= 28 && x <= 38 && y >= 28 && y <= 32 && Math.abs(x-33 - (y-30)) <= 1;
         inside = ring || handle;
+      } else if (shape === 'palette') {
+        // painter palette: oval + thumb hole + brush handle
+        const oval = ((x - 22) ** 2) / 230 + ((y - 24) ** 2) / 165 <= 1;
+        const hole = Math.sqrt((x - 18) ** 2 + (y - 18) ** 2) <= 5;
+        const notch = x > 28 && y > 27 && ((x - 31) ** 2 + (y - 30) ** 2) < 45;
+        const brush = x >= 30 && x <= 39 && y >= 10 && y <= 38 && Math.abs((x - 34) - (y - 24) * 0.22) <= 2;
+        inside = (oval && !hole && !notch) || brush;
       }
       if (inside) row.push(r, g, b, 255);
       else row.push(0, 0, 0, 0);
@@ -77,6 +84,8 @@ const icons = [
   ['tab_home_active.png',  '2D5016', 'home'],
   ['tab_square.png',       'F5A623', 'grid'],
   ['tab_square_active.png','2D5016', 'grid'],
+  ['tab_art.png',          'F5A623', 'palette'],
+  ['tab_art_active.png',   '2D5016', 'palette'],
   ['tab_profile.png',      'F5A623', 'user'],
   ['tab_profile_active.png','2D5016','user'],
   ['search.png',           '999999', 'search'],

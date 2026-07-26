@@ -1,0 +1,149 @@
+page {
+  background: #FFF8E7;
+}
+
+.scrollarea {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 60rpx;
+}
+
+.artwork-detail {
+  padding: 24rpx 24rpx 44rpx;
+}
+
+.artwork-stage {
+  min-height: 460rpx;
+  border-radius: 28rpx;
+  overflow: hidden;
+  background: #FFFFFF;
+  border: 2rpx solid rgba(245,166,35,0.12);
+  box-shadow: 0 4rpx 24rpx rgba(0,0,0,0.06);
+}
+
+.artwork-stage image {
+  display: block;
+  width: 100%;
+}
+
+.artwork-placeholder {
+  min-height: 520rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40rpx;
+  box-sizing: border-box;
+  background: linear-gradient(135deg, #E8F5E9 0%, #FFF7E8 60%, #F5F5F0 100%);
+  color: #2D5016;
+  font-size: 42rpx;
+  font-weight: 900;
+  font-family: "STSong", "SimSun", "Noto Serif SC", serif;
+}
+
+.artwork-info-panel {
+  margin-top: 22rpx;
+  padding: 34rpx 30rpx;
+  border-radius: 28rpx;
+  background: #FFFFFF;
+  border: 2rpx solid rgba(245,166,35,0.12);
+  box-shadow: 0 4rpx 20rpx rgba(0,0,0,0.05);
+}
+
+.artwork-title {
+  font-size: 44rpx;
+  font-weight: 900;
+  color: #2D5016;
+  line-height: 1.35;
+  font-family: "STSong", "SimSun", "Noto Serif SC", serif;
+}
+
+.artwork-author-row {
+  display: flex;
+  gap: 16rpx;
+  flex-wrap: wrap;
+  margin-top: 12rpx;
+  font-size: 26rpx;
+  color: #666;
+}
+
+.artwork-teacher {
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  color: #D4A76A;
+}
+
+.artwork-tags {
+  display: flex;
+  gap: 12rpx;
+  flex-wrap: wrap;
+  margin-top: 22rpx;
+}
+
+.artwork-medium {
+  padding: 8rpx 18rpx;
+  border-radius: 999rpx;
+  background: #E8F5E9;
+  color: #2D5016;
+  font-size: 22rpx;
+  font-weight: 700;
+}
+
+.artwork-desc {
+  margin-top: 24rpx;
+  padding-top: 22rpx;
+  border-top: 2rpx solid rgba(245,166,35,0.12);
+  font-size: 28rpx;
+  color: #514A41;
+  line-height: 1.8;
+}
+
+.interaction-bar {
+  display: flex;
+  align-items: center;
+  gap: 22rpx;
+  margin-top: 28rpx;
+  padding-top: 24rpx;
+  border-top: 2rpx solid rgba(245,166,35,0.12);
+}
+
+.like-btn {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 12rpx 26rpx;
+  border-radius: 999rpx;
+  background: #F5F5F0;
+}
+
+.like-btn.liked {
+  background: #FFF0F0;
+}
+
+.like-icon {
+  font-size: 30rpx;
+}
+
+.like-count,
+.view-count {
+  font-size: 24rpx;
+  color: #666;
+  font-weight: 700;
+}
+
+.share-inline-btn {
+  margin: 0 0 0 auto;
+  padding: 14rpx 26rpx;
+  width: auto;
+  border: none;
+  border-radius: 999rpx;
+  background: linear-gradient(135deg, #F5A623, #E8922C);
+  color: #FFFFFF;
+  font-size: 24rpx;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.share-inline-btn::after {
+  border: none;
+}

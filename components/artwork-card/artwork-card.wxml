@@ -1,0 +1,33 @@
+<view class="artwork-card" bindtap="onTap">
+  <view class="artwork-cover">
+    <image wx:if="{{artwork.imageUrl || artwork.imageFileID}}" src="{{artwork.imageUrl || artwork.imageFileID}}" mode="aspectFill"></image>
+    <view wx:else class="artwork-placeholder">
+      <text>{{artwork.theme || '绘画'}}</text>
+    </view>
+  </view>
+  <view class="artwork-info">
+    <view class="artwork-title">
+      <block wx:for="{{titleSegments}}" wx:key="index">
+        <text class="{{item.highlighted ? 'keyword-highlight' : ''}}">{{item.text}}</text>
+      </block>
+    </view>
+    <view class="artwork-author">
+      <block wx:for="{{authorSegments}}" wx:key="index">
+        <text class="{{item.highlighted ? 'keyword-highlight' : ''}}">{{item.text}}</text>
+      </block>
+      <text wx:if="{{artwork.grade}}" class="artwork-grade"> · {{artwork.grade}}年级</text>
+    </view>
+    <view class="artwork-desc" wx:if="{{artwork.description || artwork.excerpt}}">
+      <block wx:for="{{descSegments}}" wx:key="index">
+        <text class="{{item.highlighted ? 'keyword-highlight' : ''}}">{{item.text}}</text>
+      </block>
+    </view>
+    <view class="artwork-footer">
+      <text class="tag tag-theme">{{artwork.theme}}</text>
+      <view class="artwork-stats">
+        <text>❤ {{artwork.likes || 0}}</text>
+        <text>👁 {{artwork.views || 0}}</text>
+      </view>
+    </view>
+  </view>
+</view>

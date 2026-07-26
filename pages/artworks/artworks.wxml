@@ -1,0 +1,67 @@
+<navigation-bar title="绘画花园" back="{{false}}" color="#2D5016" background="#FFF8E7"></navigation-bar>
+<view class="page-wrap">
+  <view class="filter-bar">
+    <view class="search-box">
+      <input class="search-input" placeholder="搜索作者或关键词" value="{{keyword}}" bindinput="onSearchInput" bindconfirm="onSearch" confirm-type="search" />
+      <text class="search-action" wx:if="{{keyword}}" bindtap="onClearSearch">清除</text>
+      <text class="search-action primary" wx:else bindtap="onSearch">搜索</text>
+    </view>
+    <view class="active-filter" wx:if="{{selectedColumnId}}">
+      <text>专栏：{{selectedColumnName}}</text>
+      <text class="active-filter-clear" bindtap="backToColumns">全部专栏</text>
+    </view>
+    <view class="active-filter" wx:elif="{{keyword}}">
+      <text>搜索：{{keyword}}</text>
+      <text class="active-filter-clear" bindtap="onClearSearch">清除</text>
+    </view>
+    <view class="filter-row" wx:if="{{selectedColumnId || keyword}}">
+      <view class="filter-btn" bindtap="backToColumns">
+        <text>全部专栏</text>
+      </view>
+      <view class="sort-row">
+        <text class="sort-btn {{sortIndex === 0 ? 'active' : ''}}" data-index="0" bindtap="onSortChange">最新</text>
+        <text class="sort-btn {{sortIndex === 1 ? 'active' : ''}}" data-index="1" bindtap="onSortChange">最热</text>
+      </view>
+    </view>
+  </view>
+
+  <scroll-view class="artwork-list" scroll-y enhanced show-scrollbar="{{false}}" bindscrolltolower="onReachBottom">
+    <view class="loading-spinner" wx:if="{{loading}}"></view>
+
+    <block wx:if="{{!loading && !selectedColumnId && !keyword}}">
+      <view class="column-grid">
+        <view class="column-card" wx:for="{{columns}}" wx:key="_id" data-id="{{item._id}}" data-name="{{item.name}}" bindtap="enterColumn">
+          <image wx:if="{{item.imageFileID || item.imageUrl}}" src="{{item.imageFileID || item.imageUrl}}" mode="aspectFill" class="column-cover"></image>
+          <view wx:else class="column-cover column-placeholder">{{item.name}}</view>
+          <view class="column-info">
+            <text class="column-title">{{item.name}}</text>
+            <text class="column-count">{{item.artworkCount || 0}} 件作品</text>
+          </view>
+        </view>
+      </view>
+      <view class="empty-tip" wx:if="{{columns.length === 0}}">
+        <text>暂无绘画专栏</text>
+      </view>
+    </block>
+
+    <block wx:else>
+      <block wx:for="{{artworks}}" wx:key="_id">
+        <artwork-card artwork="{{item}}" keyword="{{keyword}}"></artwork-card>
+      </block>
+    </block>
+
+    <view class="load-more" wx:if="{{loadingMore}}">
+      <view class="loading-spinner"></view>
+      <text>加载中…</text>
+    </view>
+
+    <view class="load-more end" wx:if="{{!hasMore && artworks.length > 0}}">
+      <text>— 已展示所有绘画作品 —</text>
+    </view>
+
+    <view class="empty-tip" wx:if="{{!loading && (selectedColumnId || keyword) && artworks.length === 0}}">
+      <text>还没有找到匹配的绘画作品</text>
+      <button class="empty-action-btn" bindtap="resetFilters">查看全部专栏</button>
+    </view>
+  </scroll-view>
+</view>

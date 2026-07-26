@@ -31,6 +31,17 @@ Page({
     publishingImageId: '',
     lastPublishedBg: null,
     imagesLoading: true,
+    // 绘画管理
+    artworks: [],
+    artworkLoading: false,
+    artworkUploading: false,
+    artworkSaving: false,
+    artworkColumns: [],
+    columnUploading: false,
+    columnSaving: false,
+    columnForm: { name: '', imageFileID: '' },
+    selectedArtworkColumnName: '',
+    artworkForm: { columnId: '', imageFileID: '', author: '', keywords: '' },
     // 分类管理
     categories: [],
     newCategory: '',
@@ -57,8 +68,9 @@ Page({
       this.loadPendingImages()
       this.loadPoems()
     }
-    if (idx === 2) this.loadStats()
-    if (idx === 3 && this.data.adminRole === 'super_admin') this.loadAdmins()
+    if (idx === 2) this.loadArtworks()
+    if (idx === 3) this.loadStats()
+    if (idx === 4 && this.data.adminRole === 'super_admin') this.loadAdmins()
   },
 
   // ===== 诗歌管理 =====
@@ -409,6 +421,249 @@ Page({
       if (r.result) this.setData({ stats: r.result })
     })
   },
+
+  // ===== 绘画管理 =====
+  loadArtworks() {
+    this.setData({ artworkLoading: true })
+    Promise.all([
+      wx.cloud.callFunction({ name: 'manageArtwork', data: { action: 'listColumns' } }),
+      wx.cloud.callFunction({
+      name: 'manageArtwork',
+      data: { action: 'list' }
+      })
+    ]).then(([columnsRes, res]) => {
+      const artworkColumns = columnsRes.result && columnsRes.result.success ? (columnsRes.result.data || []) : []
+      if (res.result && res.result.success) {
+        this.setData({
+          artworkColumns,
+          artworks: res.result.data || [],
+          artworkLoading: false
+        })
+      } else {
+        this.setData({ artworkLoading: false })
+        wx.showToast({ title: this.friendlyError(res.result, '加载绘画失败', 'manageArtwork'), icon: 'none' })
+      }
+    }).catch((err) => {
+      console.error('加载绘画失败:', err)
+      this.setData({ artworkLoading: false })
+      wx.showToast({ title: this.friendlyError(err, '加载绘画失败', 'manageArtwork'), icon: 'none' })
+    })
+  },
+  onColumnFormChange(e) {
+    const field = e.currentTarget.dataset.field
+    this.setData({ [`columnForm.${field}`]: e.detail.value })
+  },
+  onColumnImageUpload() {
+    if (this.data.columnUploading) return
+    wx.chooseImage({
+      count: 1,
+      sizeType: ['compressed'],
+      success: (res) => {
+        const filePath = res.tempFilePaths[0]
+        const ext = filePath.split('.').pop() || 'jpg'
+        const safeName = String(this.data.columnForm.name || '专栏').trim() || '专栏'
+        const cloudPath = `artwork-columns/${safeName}_${Date.now()}.${ext}`
+        this.setData({ columnUploading: true })
+        wx.showLoading({ title: '上传中...' })
+        wx.cloud.uploadFile({ cloudPath, filePath }).then(uploadRes => {
+          wx.hideLoading()
+          this.setData({
+            'columnForm.imageFileID': uploadRes.fileID,
+            columnUploading: false
+          })
+          wx.showToast({ title: '专栏图已上传', icon: 'success' })
+        }).catch((err) => {
+          console.error('上传专栏图片失败:', err)
+          wx.hideLoading()
+          this.setData({ columnUploading: false })
+          wx.showToast({ title: this.friendlyError(err, '上传失败'), icon: 'none' })
+        })
+      }
+    })
+  },
+  onSaveColumn() {
+    const form = this.data.columnForm
+    if (!String(form.name || '').trim()) {
+      wx.showToast({ title: '请填写专栏名称', icon: 'none' })
+      return
+    }
+    if (!form.imageFileID) {
+      wx.showToast({ title: '请上传专栏图片', icon: 'none' })
+      return
+    }
+    if (this.data.columnSaving) return
+    this.setData({ columnSaving: true })
+    wx.showLoading({ title: '保存中...' })
+    wx.cloud.callFunction({
+      name: 'manageArtwork',
+      data: {
+        action: 'createColumn',
+        columnName: form.name,
+        columnImageFileID: form.imageFileID
+      }
+    }).then(res => {
+      wx.hideLoading()
+      this.setData({ columnSaving: false })
+      if (res.result && res.result.success) {
+        wx.showToast({ title: '专栏已创建', icon: 'success' })
+        this.setData({ columnForm: { name: '', imageFileID: '' } })
+        this.loadArtworks()
+      } else {
+        wx.showToast({ title: this.friendlyError(res.result, '保存失败', 'manageArtwork'), icon: 'none' })
+      }
+    }).catch((err) => {
+      console.error('保存专栏失败:', err)
+      wx.hideLoading()
+      this.setData({ columnSaving: false })
+      wx.showToast({ title: this.friendlyError(err, '保存失败', 'manageArtwork'), icon: 'none' })
+    })
+  },
+  onArtworkColumnChange(e) {
+    const index = Number(e.detail.value) || 0
+    const column = this.data.artworkColumns[index]
+    if (column) {
+      this.setData({
+        'artworkForm.columnId': column._id,
+        selectedArtworkColumnName: column.name || ''
+      })
+    }
+  },
+  onArtworkFormChange(e) {
+    const field = e.currentTarget.dataset.field
+    this.setData({ [`artworkForm.${field}`]: e.detail.value })
+  },
+  onArtworkImageUpload() {
+    if (this.data.artworkUploading) return
+    wx.chooseImage({
+      count: 1,
+      sizeType: ['compressed'],
+      success: (res) => {
+        const filePath = res.tempFilePaths[0]
+        const ext = filePath.split('.').pop() || 'jpg'
+        const safeAuthor = String(this.data.artworkForm.author || '未命名').trim() || '未命名'
+        const cloudPath = `artworks/${safeAuthor}_${Date.now()}.${ext}`
+        this.setData({ artworkUploading: true })
+        wx.showLoading({ title: '上传中...' })
+        wx.cloud.uploadFile({ cloudPath, filePath }).then(uploadRes => {
+          wx.hideLoading()
+          this.setData({
+            'artworkForm.imageFileID': uploadRes.fileID,
+            artworkUploading: false
+          })
+          wx.showToast({ title: '图片已上传', icon: 'success' })
+        }).catch((err) => {
+          console.error('上传绘画失败:', err)
+          wx.hideLoading()
+          this.setData({ artworkUploading: false })
+          wx.showToast({ title: this.friendlyError(err, '上传失败'), icon: 'none' })
+        })
+      }
+    })
+  },
+  onSaveArtwork() {
+    const form = this.data.artworkForm
+    if (!form.columnId) {
+      wx.showToast({ title: '请选择专栏', icon: 'none' })
+      return
+    }
+    if (!form.imageFileID) {
+      wx.showToast({ title: '请上传图片', icon: 'none' })
+      return
+    }
+    if (!String(form.author || '').trim()) {
+      wx.showToast({ title: '请填写作者', icon: 'none' })
+      return
+    }
+    if (!String(form.keywords || '').trim()) {
+      wx.showToast({ title: '请填写关键词', icon: 'none' })
+      return
+    }
+    if (this.data.artworkSaving) return
+
+    this.setData({ artworkSaving: true })
+    wx.showLoading({ title: '保存中...' })
+    wx.cloud.callFunction({
+      name: 'manageArtwork',
+      data: {
+        action: 'create',
+        columnId: form.columnId,
+        imageFileID: form.imageFileID,
+        author: form.author,
+        keywords: form.keywords,
+        status: 'published'
+      }
+    }).then(res => {
+      wx.hideLoading()
+      this.setData({ artworkSaving: false })
+      if (res.result && res.result.success) {
+        wx.showToast({ title: '绘画已发布', icon: 'success' })
+        this.setData({ artworkForm: { columnId: form.columnId, imageFileID: '', author: '', keywords: '' } })
+        this.loadArtworks()
+      } else {
+        wx.showToast({ title: this.friendlyError(res.result, '保存失败', 'manageArtwork'), icon: 'none' })
+      }
+    }).catch((err) => {
+      console.error('保存绘画失败:', err)
+      wx.hideLoading()
+      this.setData({ artworkSaving: false })
+      wx.showToast({ title: this.friendlyError(err, '保存失败', 'manageArtwork'), icon: 'none' })
+    })
+  },
+  onResetArtworkForm() {
+    this.setData({
+      artworkForm: { columnId: '', imageFileID: '', author: '', keywords: '' },
+      selectedArtworkColumnName: ''
+    })
+  },
+  onDeleteArtwork(e) {
+    const id = e.currentTarget.dataset.id
+    const artwork = this.data.artworks.find(item => item._id === id)
+    wx.showModal({
+      title: '删除绘画作品',
+      content: `确定删除${artwork && artwork.author ? artwork.author : '这位同学'}的绘画作品吗？`,
+      confirmText: '删除',
+      confirmColor: '#C62828',
+      success: (res) => {
+        if (!res.confirm) return
+        wx.showLoading({ title: '删除中...' })
+        wx.cloud.callFunction({
+          name: 'manageArtwork',
+          data: { action: 'delete', artworkId: id }
+        }).then(r => {
+          wx.hideLoading()
+          if (r.result && r.result.success) {
+            wx.showToast({ title: '已删除', icon: 'success' })
+            this.loadArtworks()
+          } else {
+            wx.showToast({ title: this.friendlyError(r.result, '删除失败', 'manageArtwork'), icon: 'none' })
+          }
+        }).catch((err) => {
+          console.error('删除绘画失败:', err)
+          wx.hideLoading()
+          wx.showToast({ title: this.friendlyError(err, '删除失败', 'manageArtwork'), icon: 'none' })
+        })
+      }
+    })
+  },
+  onToggleArtworkStatus(e) {
+    const id = e.currentTarget.dataset.id
+    const artwork = this.data.artworks.find(item => item._id === id)
+    if (!artwork) return
+    const nextStatus = artwork.status === 'draft' ? 'published' : 'draft'
+    wx.cloud.callFunction({
+      name: 'manageArtwork',
+      data: { action: 'toggleStatus', artworkId: id, status: nextStatus }
+    }).then(r => {
+      if (r.result && r.result.success) {
+        wx.showToast({ title: nextStatus === 'draft' ? '已下架' : '已上架', icon: 'success' })
+        this.loadArtworks()
+      } else {
+        wx.showToast({ title: this.friendlyError(r.result, '操作失败', 'manageArtwork'), icon: 'none' })
+      }
+    }).catch((err) => {
+      wx.showToast({ title: this.friendlyError(err, '操作失败', 'manageArtwork'), icon: 'none' })
+    })
+  },
   jumpToImageAudit() {
     this.setData({ activeTab: 1 })
     this.loadPendingImages()
@@ -448,7 +703,7 @@ Page({
       }
     })
   },
-  friendlyError(err, fallback) {
+  friendlyError(err, fallback, functionName = 'managePoem') {
     const raw = err && (err.message || err.errMsg || err.errorMessage)
       ? String(err.message || err.errMsg || err.errorMessage)
       : ''
@@ -456,7 +711,7 @@ Page({
       return '云函数未部署'
     }
     if (raw.includes('未知操作') || raw.includes('unknown action')) {
-      return '请重新部署managePoem'
+      return `请重新部署${functionName}`
     }
     if (raw.includes('permission') || raw.includes('auth') || raw.includes('access')) {
       return '权限不足，请用管理员账号'
