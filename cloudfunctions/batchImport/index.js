@@ -3,6 +3,7 @@
 const cloud = require('wx-server-sdk')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
+const { requireAdmin } = require('./adminAuth')
 
 function normalizeAge(value) {
   const age = parseInt(value, 10)
@@ -15,6 +16,12 @@ function readAge(poem) {
 
 exports.main = async (event, context) => {
   const { poems } = event
+
+  try {
+    await requireAdmin(event, 'poemCreate')
+  } catch (err) {
+    return { success: false, message: err.message }
+  }
 
   if (!poems || !Array.isArray(poems) || poems.length === 0) {
     return { success: false, message: '请提供诗歌数据数组' }

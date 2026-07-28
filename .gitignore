@@ -4,3 +4,4 @@ cloudfunctions/*/package-lock.json
 *.jsonl
 scripts/poems-full.json
 scripts/import-to-cloud.js
+scripts/database_export-*.json

@@ -4,23 +4,30 @@
 <view class="page-wrap">
   <!-- 管理员信息栏 -->
   <view class="admin-info-bar">
-    <text class="admin-info-text">👤 {{adminName}} ({{adminRole === 'super_admin' ? '超级管理员' : '管理员'}})</text>
+    <text class="admin-info-text">👤 {{adminName}} · {{adminUsername}} ({{adminRole === 'super_admin' ? '超级管理员' : '管理员'}})</text>
     <text class="logout-btn" bindtap="onLogout">退出</text>
   </view>
 
   <!-- Tab导航 -->
   <view class="admin-tabs">
     <view class="tab-item {{activeTab === 0 ? 'active' : ''}}" data-index="0" bindtap="switchTab">诗歌管理</view>
-    <view class="tab-item {{activeTab === 1 ? 'active' : ''}}" data-index="1" bindtap="switchTab">图片审核</view>
-    <view class="tab-item {{activeTab === 2 ? 'active' : ''}}" data-index="2" bindtap="switchTab">绘画录入</view>
+    <view class="tab-item {{activeTab === 1 ? 'active' : ''}}" data-index="1" bindtap="switchTab" wx:if="{{adminPermissions.imageReview}}">图片审核</view>
+    <view class="tab-item {{activeTab === 2 ? 'active' : ''}}" data-index="2" bindtap="switchTab">绘画管理</view>
     <view class="tab-item {{activeTab === 3 ? 'active' : ''}}" data-index="3" bindtap="switchTab">数据统计</view>
-    <view class="tab-item {{activeTab === 4 ? 'active' : ''}}" data-index="4" bindtap="switchTab" wx:if="{{adminRole === 'super_admin'}}">管理员</view>
+    <view class="tab-item {{activeTab === 4 ? 'active' : ''}}" data-index="4" bindtap="switchTab" wx:if="{{canManageAdmins}}">管理员</view>
+  </view>
+
+  <view class="permission-request-panel" wx:if="{{requestablePermissions.length > 0}}">
+    <text class="permission-request-title">当前账号为受限管理员</text>
+    <view class="permission-request-list">
+      <button wx:for="{{requestablePermissions}}" wx:key="key" class="permission-request-btn" data-permission="{{item.key}}" bindtap="onRequestPermission">申请{{item.label}}</button>
+    </view>
   </view>
 
   <!-- Tab 0: 诗歌管理 -->
   <scroll-view scroll-y class="tab-content" wx:if="{{activeTab === 0}}">
     <view class="admin-header">
-      <button class="btn-primary" bindtap="onNewPoem">＋ 发布新诗</button>
+      <button class="btn-primary" bindtap="onNewPoem" wx:if="{{adminPermissions.poemCreate}}">＋ 发布新诗</button>
     </view>
     <view class="poem-tools">
       <input class="poem-search-input" placeholder="搜索标题、作者、主题或老师" value="{{poemSearchKeyword}}" bindinput="onPoemSearchInput" />
@@ -47,14 +54,14 @@
           <view class="admin-poem-meta">{{item.author}} · {{item.grade}} · {{item.theme}} · ❤{{item.likes || 0}} · 👁{{item.views || 0}}</view>
         </view>
         <view class="admin-poem-actions">
-          <text class="action-btn edit" data-id="{{item._id}}" bindtap="onEditPoem">编辑</text>
-          <text class="action-btn more" data-id="{{item._id}}" bindtap="togglePoemMore">更多</text>
+          <text class="action-btn edit" wx:if="{{adminPermissions.poemEdit}}" data-id="{{item._id}}" bindtap="onEditPoem">编辑</text>
+          <text class="action-btn more" wx:if="{{adminPermissions.poemEdit || adminPermissions.poemDelete}}" data-id="{{item._id}}" bindtap="togglePoemMore">更多</text>
         </view>
         <view class="poem-more-panel" wx:if="{{openMorePoemId === item._id}}">
-          <text class="more-action" data-id="{{item._id}}" bindtap="toggleRecommend">{{item.recommended ? '取消推荐' : '设为推荐'}}</text>
-          <text class="more-action" data-id="{{item._id}}" bindtap="toggleStatus">{{item.status === 'published' ? '下架诗歌' : '上架诗歌'}}</text>
-          <text class="more-action" wx:if="{{item.bgImageFileID || item.imageUrl}}" data-id="{{item._id}}" bindtap="onClearBgImage">删除背景</text>
-          <text class="more-action danger" data-id="{{item._id}}" bindtap="onDeletePoem">删除诗歌</text>
+          <text class="more-action" wx:if="{{adminPermissions.poemEdit}}" data-id="{{item._id}}" bindtap="toggleRecommend">{{item.recommended ? '取消推荐' : '设为推荐'}}</text>
+          <text class="more-action" wx:if="{{adminPermissions.poemEdit}}" data-id="{{item._id}}" bindtap="toggleStatus">{{item.status === 'published' ? '下架诗歌' : '上架诗歌'}}</text>
+          <text class="more-action" wx:if="{{adminPermissions.poemEdit && (item.bgImageFileID || item.imageUrl)}}" data-id="{{item._id}}" bindtap="onClearBgImage">删除背景</text>
+          <text class="more-action danger" wx:if="{{adminPermissions.poemDelete}}" data-id="{{item._id}}" bindtap="onDeletePoem">删除诗歌</text>
         </view>
       </view>
       <view class="empty-tip" wx:if="{{filteredPoems.length === 0 && !loading}}">没有匹配的诗歌</view>
@@ -173,15 +180,15 @@
           <text class="comment-author">《{{item.title}}》</text>
           <text class="comment-poem-title">{{item.author}} · {{item.bgImageOpacity || 45}}% 显示强度</text>
         </view>
-        <text class="action-btn clear-bg" data-id="{{item._id}}" bindtap="onClearBgImage">删除背景</text>
+        <text class="action-btn clear-bg" wx:if="{{adminPermissions.poemEdit}}" data-id="{{item._id}}" bindtap="onClearBgImage">删除背景</text>
       </view>
       <view class="empty-tip" wx:if="{{bgPoems.length === 0}}">暂无已发布背景</view>
     </view>
   </scroll-view>
 
-  <!-- Tab 2: 绘画录入 -->
-  <scroll-view scroll-y class="tab-content" wx:if="{{activeTab === 2}}">
-    <view class="artwork-entry-card">
+  <!-- Tab 2: 绘画管理 -->
+  <scroll-view scroll-y class="tab-content" wx:if="{{activeTab === 2}}" scroll-into-view="{{artworkScrollIntoView}}" scroll-with-animation>
+    <view class="artwork-entry-card" wx:if="{{adminPermissions.columnManage}}">
       <view class="section-title">创建绘画专栏</view>
       <view class="artwork-form-layout">
         <view class="artwork-upload-box" bindtap="onColumnImageUpload">
@@ -201,8 +208,13 @@
       </view>
     </view>
 
-    <view class="artwork-entry-card">
-      <view class="section-title">录入绘画作品</view>
+    <view id="artwork-editor" class="artwork-entry-card" wx:if="{{adminPermissions.artworkCreate || artworkEditingId}}">
+      <view class="section-heading-row">
+        <view class="section-title">{{artworkEditingId ? '编辑绘画作品' : (artworkBatchMode ? '批量导入绘画' : '录入绘画作品')}}</view>
+        <button class="mode-switch-btn" wx:if="{{adminPermissions.artworkCreate && !artworkEditingId}}" bindtap="onToggleArtworkBatchMode">{{artworkBatchMode ? '单幅录入' : '批量导入'}}</button>
+      </view>
+
+      <block wx:if="{{!artworkBatchMode}}">
       <view class="artwork-form-layout">
         <view class="artwork-upload-box" bindtap="onArtworkImageUpload">
           <image wx:if="{{artworkForm.imageFileID}}" src="{{artworkForm.imageFileID}}" mode="aspectFill" class="artwork-upload-preview"></image>
@@ -219,20 +231,56 @@
             </picker>
           </view>
           <view class="form-group">
+            <text class="form-label">作品名称 *</text>
+            <input class="form-input" placeholder="请输入作品名称" value="{{artworkForm.title}}" data-field="title" bindinput="onArtworkFormChange" />
+          </view>
+          <view class="form-group">
             <text class="form-label">作者 *</text>
             <input class="form-input" placeholder="学生姓名" value="{{artworkForm.author}}" data-field="author" bindinput="onArtworkFormChange" />
           </view>
           <view class="form-group">
-            <text class="form-label">关键词 *</text>
+            <text class="form-label">关键词</text>
             <input class="form-input" placeholder="例如：自然 春天 河流" value="{{artworkForm.keywords}}" data-field="keywords" bindinput="onArtworkFormChange" />
-            <text class="form-hint">关键词用于作品搜索和卡片说明，展示分组以专栏为准。</text>
+            <text class="form-hint">关键词用于作品说明，搜索以作品名称和作者为准。</text>
           </view>
         </view>
       </view>
       <view class="editor-actions artwork-actions">
         <button class="cancel-btn" bindtap="onResetArtworkForm">清空</button>
-        <button class="save-btn" bindtap="onSaveArtwork">{{artworkSaving ? '保存中...' : '保存并发布'}}</button>
+        <button class="save-btn" bindtap="onSaveArtwork">{{artworkSaving ? '保存中...' : (artworkEditingId ? '保存修改' : '保存并发布')}}</button>
       </view>
+      </block>
+
+      <block wx:else>
+        <view class="batch-shared-fields">
+          <view class="form-group">
+            <text class="form-label">所属专栏 *</text>
+            <picker mode="selector" range="{{artworkColumns}}" range-key="name" bindchange="onBatchArtworkColumnChange">
+              <view class="form-input picker">{{selectedBatchColumnName || '选择专栏'}}</view>
+            </picker>
+          </view>
+          <view class="form-group">
+            <text class="form-label">作者（所有作品共用）*</text>
+            <input class="form-input" placeholder="请输入作者姓名" value="{{batchArtworkForm.author}}" data-field="author" bindinput="onBatchArtworkFormChange" />
+          </view>
+          <view class="form-group">
+            <text class="form-label">公共关键词</text>
+            <input class="form-input" placeholder="可选，例如：自然 春天" value="{{batchArtworkForm.keywords}}" data-field="keywords" bindinput="onBatchArtworkFormChange" />
+          </view>
+        </view>
+        <button class="batch-choose-btn" bindtap="onArtworkBatchImageUpload">选择作品图片（{{artworkBatchItems.length}}/20）</button>
+        <view class="batch-artwork-list">
+          <view class="batch-artwork-item" wx:for="{{artworkBatchItems}}" wx:key="clientId">
+            <image class="batch-artwork-thumb" src="{{item.tempFilePath}}" mode="aspectFill"></image>
+            <view class="batch-artwork-fields">
+              <input class="form-input" placeholder="第{{index + 1}}幅作品名称 *" value="{{item.title}}" data-id="{{item.clientId}}" data-field="title" bindinput="onBatchArtworkItemChange" />
+              <input class="form-input compact" placeholder="单独关键词（可选）" value="{{item.keywords}}" data-id="{{item.clientId}}" data-field="keywords" bindinput="onBatchArtworkItemChange" />
+            </view>
+            <text class="batch-remove-btn" data-id="{{item.clientId}}" bindtap="onRemoveBatchArtwork">删除</text>
+          </view>
+        </view>
+        <button class="save-btn batch-save-btn" bindtap="onSaveArtworkBatch" disabled="{{artworkBatchSaving}}">{{artworkBatchSaving ? '批量导入中...' : '批量保存并发布'}}</button>
+      </block>
     </view>
 
     <view class="comment-section">
@@ -243,27 +291,30 @@
           <view class="admin-poem-title">{{item.name}}</view>
           <view class="admin-poem-meta">{{item.artworkCount || 0}} 件作品</view>
         </view>
+        <text class="action-btn delete" wx:if="{{adminPermissions.columnManage}}" data-id="{{item._id}}" bindtap="onDeleteColumn">删除</text>
       </view>
     </view>
 
     <view class="comment-section">
-      <view class="section-title">已录入绘画 ({{artworks.length}})</view>
-      <view class="artwork-admin-item" wx:for="{{artworks}}" wx:key="_id">
+      <view class="section-title">绘画作品 ({{filteredArtworks.length}}/{{artworks.length}})</view>
+      <input class="poem-search-input artwork-search-input" placeholder="搜索作品名称或作者" value="{{artworkSearchKeyword}}" bindinput="onArtworkSearchInput" />
+      <view class="artwork-admin-item" wx:for="{{filteredArtworks}}" wx:key="_id">
         <image class="artwork-admin-thumb" src="{{item.imageFileID || item.imageUrl}}" mode="aspectFill"></image>
         <view class="admin-poem-info">
           <view class="admin-poem-title">
-            {{item.author || '未命名作者'}}
+            {{item.title || '未命名作品'}}
             <text class="status-badge draft" wx:if="{{item.status === 'draft'}}">已下架</text>
             <text class="bg-badge">{{item.columnName || item.theme || '未分栏'}}</text>
           </view>
-          <view class="admin-poem-meta">{{item.keywordText || item.description || ''}} · ❤{{item.likes || 0}} · 👁{{item.views || 0}}</view>
+          <view class="admin-poem-meta">{{item.author || '未命名作者'}} · {{item.keywordText || item.description || '无关键词'}} · ❤{{item.likes || 0}} · 👁{{item.views || 0}}</view>
         </view>
         <view class="admin-poem-actions">
-          <text class="action-btn status" data-id="{{item._id}}" bindtap="onToggleArtworkStatus">{{item.status === 'draft' ? '上架' : '下架'}}</text>
-          <text class="action-btn delete" data-id="{{item._id}}" bindtap="onDeleteArtwork">删除</text>
+          <text class="action-btn edit" wx:if="{{adminPermissions.artworkEdit}}" data-id="{{item._id}}" bindtap="onEditArtwork">编辑</text>
+          <text class="action-btn status" wx:if="{{adminPermissions.artworkEdit}}" data-id="{{item._id}}" bindtap="onToggleArtworkStatus">{{item.status === 'draft' ? '上架' : '下架'}}</text>
+          <text class="action-btn delete" wx:if="{{adminPermissions.artworkDelete}}" data-id="{{item._id}}" bindtap="onDeleteArtwork">删除</text>
         </view>
       </view>
-      <view class="empty-tip" wx:if="{{artworks.length === 0 && !artworkLoading}}">暂无绘画作品</view>
+      <view class="empty-tip" wx:if="{{filteredArtworks.length === 0 && !artworkLoading}}">没有匹配的绘画作品</view>
       <view class="empty-tip" wx:if="{{artworkLoading}}">绘画作品加载中...</view>
     </view>
   </scroll-view>
@@ -274,9 +325,9 @@
       <view class="stats-card"><text class="stats-number">{{stats.totalPoems || 0}}</text><text class="stats-label">诗歌总数</text></view>
       <view class="stats-card"><text class="stats-number">{{stats.totalLikes || 0}}</text><text class="stats-label">总点赞</text></view>
       <view class="stats-card"><text class="stats-number">{{stats.totalViews || 0}}</text><text class="stats-label">总浏览</text></view>
-      <view class="stats-card stats-card-action" bindtap="jumpToImageAudit"><text class="stats-number">{{stats.pendingImages || 0}}</text><text class="stats-label">待审图片</text></view>
+      <view class="stats-card {{adminPermissions.imageReview ? 'stats-card-action' : ''}}" bindtap="jumpToImageAudit"><text class="stats-number">{{stats.pendingImages || 0}}</text><text class="stats-label">待审图片</text></view>
     </view>
-    <view class="stats-danger-panel">
+    <view class="stats-danger-panel" wx:if="{{adminPermissions.statsReset}}">
       <view class="stats-danger-copy">
         <text class="stats-danger-title">测试数据清理</text>
         <text class="stats-danger-desc">清零浏览量、诗歌点赞和朗读点赞，不删除作品内容。</text>
@@ -285,11 +336,28 @@
     </view>
   </scroll-view>
 
-  <!-- Tab 4: 管理员管理（仅超管） -->
-  <scroll-view scroll-y class="tab-content" wx:if="{{activeTab === 4 && adminRole === 'super_admin'}}">
+  <!-- Tab 4: 管理员管理 -->
+  <scroll-view scroll-y class="tab-content" wx:if="{{activeTab === 4 && canManageAdmins}}">
     <view class="admin-header">
       <button class="btn-primary" bindtap="onNewAdmin">＋ 添加管理员</button>
     </view>
+
+    <view class="permission-review-section" wx:if="{{adminRole === 'super_admin'}}">
+      <view class="section-title">待审批权限申请 ({{permissionRequests.length}})</view>
+      <view class="permission-review-item" wx:for="{{permissionRequests}}" wx:key="_id">
+        <view class="admin-poem-info">
+          <view class="admin-poem-title">{{item.adminName}} · {{item.permissionLabel}}</view>
+          <view class="admin-poem-meta">账号：{{item.username}} · {{item.createTime}}</view>
+          <view class="permission-review-reason" wx:if="{{item.reason}}">{{item.reason}}</view>
+        </view>
+        <view class="admin-poem-actions">
+          <text class="action-btn status" data-id="{{item._id}}" data-decision="approve" bindtap="onReviewPermissionRequest">批准</text>
+          <text class="action-btn delete" data-id="{{item._id}}" data-decision="reject" bindtap="onReviewPermissionRequest">驳回</text>
+        </view>
+      </view>
+      <view class="empty-tip" wx:if="{{permissionRequests.length === 0}}">暂无待审批申请</view>
+    </view>
+
     <view class="admin-list">
       <view class="admin-poem-item" wx:for="{{admins}}" wx:key="_id">
         <view class="admin-poem-info">
@@ -297,34 +365,50 @@
             {{item.name}}
             <text class="recommend-badge" wx:if="{{item.role === 'super_admin'}}">超管</text>
           </view>
-          <view class="admin-poem-meta">角色: {{item.role === 'super_admin' ? '超级管理员' : '管理员'}} · 创建: {{item.createdAt}}</view>
+          <view class="admin-poem-meta">账号：{{item.username}} · {{item.role === 'super_admin' ? '超级管理员' : '管理员'}} · 创建：{{item.createdAt}}</view>
         </view>
         <view class="admin-poem-actions">
-          <text class="action-btn edit" data-id="{{item._id}}" bindtap="onEditAdmin">编辑</text>
-          <text class="action-btn delete" data-id="{{item._id}}" bindtap="onDeleteAdmin" wx:if="{{item.role !== 'super_admin'}}">删除</text>
+          <text class="action-btn edit" data-id="{{item._id}}" bindtap="onEditAdmin" wx:if="{{(item.role !== 'super_admin' && (adminRole === 'super_admin' || !item.permissions.manageAdmins)) || (item.role === 'super_admin' && adminRole === 'super_admin' && item._id === adminId)}}">编辑</text>
+          <text class="action-btn delete" data-id="{{item._id}}" bindtap="onDeleteAdmin" wx:if="{{item.role !== 'super_admin' && (adminRole === 'super_admin' || !item.permissions.manageAdmins)}}">删除</text>
         </view>
       </view>
     </view>
 
     <!-- 管理员编辑弹窗 -->
     <view class="editor-overlay" wx:if="{{showAdminEditor}}" bindtap="cancelAdminEdit"></view>
-    <view class="editor-panel" wx:if="{{showAdminEditor}}" style="height: 50vh;">
+    <view class="editor-panel" wx:if="{{showAdminEditor}}" style="height: 78vh; top: auto;">
       <scroll-view scroll-y class="editor-scroll">
         <view class="editor-title">{{editingAdminId ? '编辑管理员' : '添加管理员'}}</view>
         <view class="form-group">
-          <text class="form-label">名称 *</text>
+          <text class="form-label">登录账号 *</text>
+          <input class="form-input" placeholder="管理员登录账号" value="{{adminForm.username}}" data-field="username" bindinput="onAdminFormChange" />
+        </view>
+        <view class="form-group">
+          <text class="form-label">显示名称 *</text>
           <input class="form-input" placeholder="管理员名称" value="{{adminForm.name}}" data-field="name" bindinput="onAdminFormChange" />
         </view>
         <view class="form-group">
           <text class="form-label">{{editingAdminId ? '新密码（留空不修改）' : '密码 *'}}</text>
           <input class="form-input" type="password" placeholder="管理员密码" value="{{adminForm.password}}" data-field="password" bindinput="onAdminFormChange" />
         </view>
-        <view class="form-group">
-          <text class="form-label">角色</text>
-          <picker mode="selector" range="{{['超级管理员','管理员']}}" value="{{adminForm.role === 'super_admin' ? 0 : 1}}" bindchange="onAdminRoleChange">
-            <view class="form-input picker">{{adminForm.role === 'super_admin' ? '超级管理员' : '管理员'}}</view>
+        <view class="form-group" wx:if="{{editingAdminRole !== 'super_admin'}}">
+          <text class="form-label">权限方案</text>
+          <picker mode="selector" range="{{adminPresetOptions}}" value="{{adminForm.preset === 'contributor' ? 0 : (adminForm.preset === 'content_manager' ? 1 : 2)}}" bindchange="onAdminPresetChange">
+            <view class="form-input picker">{{adminForm.preset === 'contributor' ? '仅录入' : (adminForm.preset === 'content_manager' ? '内容管理员' : '自定义权限')}}</view>
           </picker>
         </view>
+        <view class="permission-editor-list" wx:if="{{editingAdminRole !== 'super_admin'}}">
+          <block wx:for="{{adminPermissionOptions}}" wx:key="key">
+            <view class="permission-editor-item" wx:if="{{!item.superOnly || adminRole === 'super_admin'}}">
+              <view class="permission-editor-copy">
+                <text class="permission-editor-label">{{item.label}}</text>
+                <text class="permission-editor-note" wx:if="{{item.superOnly}}">仅超级管理员可授予或取消</text>
+              </view>
+              <switch checked="{{item.checked}}" color="#2D5016" data-key="{{item.key}}" bindchange="onAdminPermissionToggle" />
+            </view>
+          </block>
+        </view>
+        <view class="super-admin-fixed-tip" wx:else>超级管理员固定拥有全部权限，此处仅可修改账号、显示名称和密码。</view>
         <view class="editor-actions">
           <button class="cancel-btn" bindtap="cancelAdminEdit">取消</button>
           <button class="save-btn" bindtap="onSaveAdmin">保存</button>

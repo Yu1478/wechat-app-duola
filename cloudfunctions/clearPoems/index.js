@@ -2,8 +2,14 @@ const cloud = require('wx-server-sdk')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 const _ = db.command
+const { requireAdmin } = require('./adminAuth')
 
-exports.main = async () => {
+exports.main = async (event) => {
+  try {
+    await requireAdmin(event, 'poemDelete')
+  } catch (err) {
+    return { success: false, message: err.message, deleted: 0 }
+  }
   // 先查总数
   const countRes = await db.collection('poems').count()
   const total = countRes.total

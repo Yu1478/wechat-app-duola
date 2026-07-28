@@ -42,6 +42,13 @@
     }
   },
   {
+    "name": "manageAdmin",
+    "version": "1.0.0",
+    "permissions": {
+      "openapi": []
+    }
+  },
+  {
     "name": "likePoem",
     "version": "1.0.0",
     "permissions": {
@@ -113,6 +120,13 @@
   },
   {
     "name": "batchImport",
+    "version": "1.0.0",
+    "permissions": {
+      "openapi": []
+    }
+  },
+  {
+    "name": "clearPoems",
     "version": "1.0.0",
     "permissions": {
       "openapi": []

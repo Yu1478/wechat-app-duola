@@ -48,10 +48,7 @@ function matchesKeyword(item, keyword) {
   if (!keyword) return true
   const regex = new RegExp(escapeRegex(keyword), 'i')
   return regex.test(item.title || '') ||
-    regex.test(item.author || '') ||
-    regex.test(item.description || '') ||
-    regex.test(item.keywordText || '') ||
-    (item.keywords || []).some(keywordItem => regex.test(keywordItem))
+    regex.test(item.author || '')
 }
 
 function sortArtworks(artworks, action, keyword) {
@@ -60,8 +57,7 @@ function sortArtworks(artworks, action, keyword) {
       ...item,
       _score: Math.max(
         relevanceScore(item.title, keyword),
-        relevanceScore(item.author, keyword),
-        relevanceScore(item.description, keyword)
+        relevanceScore(item.author, keyword)
       )
     })).sort((a, b) => b._score - a._score || readTimeValue(b.createTime || b.updateTime) - readTimeValue(a.createTime || a.updateTime))
   }

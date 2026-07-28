@@ -3,6 +3,21 @@ const cloud = require('wx-server-sdk')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
 const _ = db.command
+const { requireAdmin } = require('./adminAuth')
+
+const ADMIN_ACTION_PERMISSIONS = {
+  create: 'poemCreate',
+  update: 'poemEdit',
+  delete: 'poemDelete',
+  toggleRecommend: 'poemEdit',
+  toggleStatus: 'poemEdit',
+  clearBgImage: 'poemEdit',
+  listPendingBgImages: 'imageReview',
+  publishBgImage: 'imageReview',
+  approveBgImage: 'imageReview',
+  rejectBgImage: 'imageReview',
+  resetEngagementStats: 'statsReset'
+}
 
 function formatTime(date = new Date()) {
   const pad = (n) => String(n).padStart(2, '0')
@@ -59,6 +74,9 @@ exports.main = async (event, context) => {
   const openid = wxContext.OPENID
 
   try {
+    const requiredPermission = ADMIN_ACTION_PERMISSIONS[action]
+    if (requiredPermission) await requireAdmin(event, requiredPermission)
+
     if (action === 'create') {
       const now = new Date()
       const timeStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`

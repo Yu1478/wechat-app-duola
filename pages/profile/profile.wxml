@@ -95,3 +95,14 @@
     <text class="footer-hint">三岔河镇朵腊河底寄宿制学校</text>
   </view>
 </scroll-view>
+
+<view class="admin-login-mask" wx:if="{{showAdminLogin}}" bindtap="onAdminLoginCancel"></view>
+<view class="admin-login-dialog" wx:if="{{showAdminLogin}}">
+  <view class="admin-login-title">管理员登录</view>
+  <input class="admin-login-input" placeholder="请输入管理员账号" value="{{adminLoginForm.username}}" data-field="username" bindinput="onAdminLoginInput" />
+  <input class="admin-login-input" type="password" placeholder="请输入密码" value="{{adminLoginForm.password}}" data-field="password" bindinput="onAdminLoginInput" confirm-type="done" bindconfirm="onAdminLoginSubmit" />
+  <view class="admin-login-actions">
+    <button class="admin-login-cancel" bindtap="onAdminLoginCancel" disabled="{{adminLoginLoading}}">取消</button>
+    <button class="admin-login-confirm" bindtap="onAdminLoginSubmit" loading="{{adminLoginLoading}}">登录</button>
+  </view>
+</view>
