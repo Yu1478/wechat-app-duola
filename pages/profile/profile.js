@@ -11,7 +11,10 @@ Page({
     myComments: [],
     recentComments: [],
     likedPoems: [],
-    activeList: ''
+    activeList: '',
+    showAdminLogin: false,
+    adminLoginLoading: false,
+    adminLoginForm: { username: '', password: '' }
   },
   onShow() {
     const liked = app.globalData.likedPoems || []
@@ -60,37 +63,50 @@ Page({
     })
   },
   onAdminEntry() {
-    wx.showModal({
-      title: '管理员登录',
-      content: '请输入管理员密码',
-      editable: true,
-      placeholderText: '',
-      success: (res) => {
-        if (res.confirm && res.content) {
-          const password = res.content.trim()
-          if (!password) {
-            wx.showToast({ title: '请输入密码', icon: 'none' })
-            return
-          }
-          wx.showLoading({ title: '验证中...' })
-          wx.cloud.callFunction({
-            name: 'adminVerify',
-            data: { password }
-          }).then(r => {
-            wx.hideLoading()
-            if (r.result && r.result.success) {
-              wx.setStorageSync('adminRole', r.result.role)
-              wx.setStorageSync('adminName', r.result.name)
-              wx.navigateTo({ url: '/pages/admin/admin' })
-            } else {
-              wx.showToast({ title: '密码错误', icon: 'none' })
-            }
-          }).catch(() => {
-            wx.hideLoading()
-            wx.showToast({ title: '验证失败，请检查云开发', icon: 'none' })
-          })
-        }
+    this.setData({
+      showAdminLogin: true,
+      adminLoginLoading: false,
+      adminLoginForm: { username: '', password: '' }
+    })
+  },
+  onAdminLoginInput(e) {
+    const field = e.currentTarget.dataset.field
+    this.setData({ [`adminLoginForm.${field}`]: e.detail.value })
+  },
+  onAdminLoginCancel() {
+    if (this.data.adminLoginLoading) return
+    this.setData({ showAdminLogin: false })
+  },
+  onAdminLoginSubmit() {
+    const username = String(this.data.adminLoginForm.username || '').trim()
+    const password = String(this.data.adminLoginForm.password || '')
+    if (!username || !password) {
+      wx.showToast({ title: '请输入账号和密码', icon: 'none' })
+      return
+    }
+    if (this.data.adminLoginLoading) return
+    this.setData({ adminLoginLoading: true })
+    wx.cloud.callFunction({
+      name: 'adminVerify',
+      data: { username, password }
+    }).then(r => {
+      const result = r.result || {}
+      if (!result.success) {
+        wx.showToast({ title: result.message || '账号或密码错误', icon: 'none' })
+        return
       }
+      wx.setStorageSync('adminToken', result.token)
+      wx.setStorageSync('adminId', result.adminId)
+      wx.setStorageSync('adminUsername', result.username)
+      wx.setStorageSync('adminRole', result.role)
+      wx.setStorageSync('adminName', result.name)
+      wx.setStorageSync('adminPermissions', result.permissions || {})
+      this.setData({ showAdminLogin: false })
+      wx.navigateTo({ url: '/pages/admin/admin' })
+    }).catch(() => {
+      wx.showToast({ title: '验证失败，请检查云开发', icon: 'none' })
+    }).finally(() => {
+      this.setData({ adminLoginLoading: false })
     })
   },
   onViewLiked() {

@@ -89,6 +89,18 @@
     </view>
   </view>
 
+  <!-- 管理员登录弹窗 -->
+  <view class="editor-overlay" wx:if="{{showAdminLogin}}" bindtap="onAdminLoginCancel"></view>
+  <view class="login-modal" wx:if="{{showAdminLogin}}">
+    <view class="login-modal-card">
+      <view class="login-modal-close" bindtap="onAdminLoginCancel">✕</view>
+      <text class="login-modal-title">管理员登录</text>
+      <input class="login-modal-input" placeholder="请输入管理员账号" value="{{adminLoginForm.username}}" data-field="username" bindinput="onAdminLoginInput" />
+      <input class="login-modal-input" type="password" placeholder="请输入密码" value="{{adminLoginForm.password}}" data-field="password" bindinput="onAdminLoginInput" />
+      <button class="login-modal-btn" bindtap="onAdminLoginSubmit" disabled="{{adminLoginLoading}}">{{adminLoginLoading ? '验证中...' : '进入管理后台'}}</button>
+    </view>
+  </view>
+
   <!-- 底部 -->
   <view class="profile-footer" bindlongpress="onAdminEntry">
     <wave-bg height="60"></wave-bg>

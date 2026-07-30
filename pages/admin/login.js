@@ -1,16 +1,21 @@
 // pages/admin/login.js
 Page({
   data: {
+    username: '',
     password: '',
     loading: false
+  },
+  onUsernameInput(e) {
+    this.setData({ username: e.detail.value })
   },
   onPasswordInput(e) {
     this.setData({ password: e.detail.value })
   },
   onLogin() {
-    const password = this.data.password.trim()
-    if (!password) {
-      wx.showToast({ title: '请输入密码', icon: 'none' })
+    const username = this.data.username.trim()
+    const password = String(this.data.password || '')
+    if (!username || !password) {
+      wx.showToast({ title: '请输入账号和密码', icon: 'none' })
       return
     }
 
@@ -18,14 +23,20 @@ Page({
 
     wx.cloud.callFunction({
       name: 'adminVerify',
-      data: { password }
+      data: { username, password }
     }).then(res => {
       this.setData({ loading: false })
       if (res.result && res.result.success) {
+        wx.setStorageSync('adminToken', res.result.token)
+        wx.setStorageSync('adminId', res.result.adminId)
+        wx.setStorageSync('adminUsername', res.result.username)
+        wx.setStorageSync('adminRole', res.result.role)
+        wx.setStorageSync('adminName', res.result.name)
+        wx.setStorageSync('adminPermissions', res.result.permissions || {})
         wx.showToast({ title: '验证成功', icon: 'success' })
         wx.navigateTo({ url: '/pages/admin/admin' })
       } else {
-        wx.showToast({ title: '密码错误', icon: 'none' })
+        wx.showToast({ title: (res.result && res.result.message) || '账号或密码错误', icon: 'none' })
       }
     }).catch(err => {
       this.setData({ loading: false })

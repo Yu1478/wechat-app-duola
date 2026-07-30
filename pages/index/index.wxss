@@ -12,8 +12,28 @@ page {
   position: relative;
   padding-top: 140rpx;
   padding-bottom: 50rpx;
-  min-height: 360rpx;
+  min-height: 400rpx;
   overflow: hidden;
+}
+
+.hero-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+}
+
+.hero-section::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, rgba(255,248,231,0.85) 0%, rgba(255,248,231,0.4) 50%, rgba(255,248,231,0.92) 100%);
 }
 
 .hero-content {

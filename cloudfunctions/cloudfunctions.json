@@ -117,5 +117,19 @@
     "permissions": {
       "openapi": []
     }
+  },
+  {
+    "name": "manageAdmin",
+    "version": "1.0.0",
+    "permissions": {
+      "openapi": []
+    }
+  },
+  {
+    "name": "clearPoems",
+    "version": "1.0.0",
+    "permissions": {
+      "openapi": []
+    }
   }
 ]

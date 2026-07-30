@@ -10,8 +10,10 @@ Page({
     latestArtworks: [],
     artworkColumns: [],
     themes: ['自然', '想象', '生活', '成长', '书与学习', '其他'],
+    poemColumns: [],
     artworkThemes: ['自然', '家乡', '校园', '人物', '想象', '节日', '其他'],
     rankScope: 'poem',
+    latestScope: 'poem',
     searchScope: 'poem',
     loading: true,
     artworkLoading: true,
@@ -23,6 +25,7 @@ Page({
     this.loadLatestPoems()
     this.loadLatestArtworks()
     this.loadArtworkColumns()
+    this.loadPoemColumns()
   },
   onShow() {
     this.loadTopPoems()
@@ -34,6 +37,7 @@ Page({
       this.loadLatestArtworks()
     }
     this.loadArtworkColumns()
+    this.loadPoemColumns()
   },
   loadTopPoems() {
     const call = wx.cloud ? wx.cloud.callFunction : callLocal
@@ -100,6 +104,17 @@ Page({
       }
     }).catch(() => {})
   },
+  loadPoemColumns() {
+    const call = wx.cloud ? wx.cloud.callFunction : callLocal
+    call({
+      name: 'getPoems',
+      data: { action: 'columns' }
+    }).then(res => {
+      if (res.result && res.result.data) {
+        this.setData({ poemColumns: res.result.data.slice(0, 4) })
+      }
+    }).catch(() => {})
+  },
   onSearchInput(e) {
     this.setData({ searchKeyword: e.detail.value })
   },
@@ -146,6 +161,10 @@ Page({
   switchRankScope(e) {
     const scope = e.currentTarget.dataset.scope
     if (scope) this.setData({ rankScope: scope })
+  },
+  switchLatestScope(e) {
+    const scope = e.currentTarget.dataset.scope
+    if (scope) this.setData({ latestScope: scope })
   },
   onPoemTap(e) {
     const id = e.currentTarget.dataset.id
@@ -202,6 +221,16 @@ Page({
         if (artworksPage && artworksPage.enterColumn) {
           artworksPage.enterColumn({ currentTarget: { dataset: { id, name } } })
         }
+      }
+    })
+  },
+  onPoemColumnTap(e) {
+    const id = e.currentTarget.dataset.id
+    const name = e.currentTarget.dataset.name
+    wx.switchTab({
+      url: '/pages/square/square',
+      success() {
+        getApp().globalData.filterPoemColumn = { id, name }
       }
     })
   },
