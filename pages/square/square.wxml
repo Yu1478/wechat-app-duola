@@ -1,15 +1,16 @@
-<!-- pages/square/square.wxml -->
 <navigation-bar title="诗歌海滩" back="{{false}}" color="#2D5016" background="#FFF8E7"></navigation-bar>
 <view class="page-wrap">
-
-  <!-- 筛选栏 -->
   <view class="filter-bar">
     <view class="search-box">
-      <input class="search-input" placeholder="搜索诗歌标题、作者或正文" value="{{keyword}}" bindinput="onSearchInput" bindconfirm="onSearch" confirm-type="search" />
+      <input class="search-input" placeholder="搜索诗歌标题或作者" value="{{keyword}}" bindinput="onSearchInput" bindconfirm="onSearch" confirm-type="search" />
       <text class="search-action" wx:if="{{keyword}}" bindtap="onClearSearch">清除</text>
       <text class="search-action primary" wx:else bindtap="onSearch">搜索</text>
     </view>
-    <view class="active-filter" wx:if="{{likedIds.length > 0}}">
+    <view class="active-filter" wx:if="{{selectedColumnId}}">
+      <text>专栏：{{selectedColumnName}}</text>
+      <text class="active-filter-clear" bindtap="backToColumns">全部专栏</text>
+    </view>
+    <view class="active-filter" wx:elif="{{likedIds.length > 0}}">
       <text>正在查看我的点赞</text>
       <text class="active-filter-clear" bindtap="onClearLikedFilter">查看全部</text>
     </view>
@@ -17,10 +18,9 @@
       <text>搜索：{{keyword}}</text>
       <text class="active-filter-clear" bindtap="onClearSearch">清除</text>
     </view>
-    <view class="filter-row">
-      <view class="filter-btn" bindtap="toggleFilter">
-        <text>{{selectedTheme}}</text>
-        <text class="filter-arrow">{{showFilter ? '▲' : '▼'}}</text>
+    <view class="filter-row" wx:if="{{selectedColumnId || keyword || likedIds.length > 0}}">
+      <view class="filter-btn" bindtap="backToColumns">
+        <text>全部专栏</text>
       </view>
       <view class="sort-row">
         <text class="sort-btn {{sortIndex === 0 ? 'active' : ''}}" data-index="0" bindtap="onSortChange">最新</text>
@@ -29,22 +29,40 @@
     </view>
   </view>
 
-  <!-- 筛选面板 -->
-  <view class="filter-panel" wx:if="{{showFilter}}">
-    <view class="filter-group">
-      <text class="filter-group-title">主题</text>
-      <view class="filter-options">
-        <text class="filter-option {{item === selectedTheme ? 'active' : ''}}" wx:for="{{themes}}" wx:key="index" data-value="{{item}}" bindtap="selectTheme">{{item}}</text>
-      </view>
-    </view>
-  </view>
-
-  <!-- 诗歌列表 -->
   <scroll-view class="poem-list" scroll-y enhanced show-scrollbar="{{false}}" bindscrolltolower="onReachBottom">
     <view class="loading-spinner" wx:if="{{loading}}"></view>
 
-    <block wx:for="{{poems}}" wx:key="_id">
-      <poem-card poem="{{item}}" keyword="{{keyword}}"></poem-card>
+    <!-- 专栏网格 -->
+    <block wx:if="{{!loading && !selectedColumnId && !keyword && likedIds.length === 0}}">
+      <!-- 全部诗歌入口 -->
+      <view class="column-grid">
+        <view class="column-card column-card-all" bindtap="showAllPoems">
+          <view class="column-cover column-placeholder column-placeholder-all">📖</view>
+          <view class="column-info">
+            <text class="column-title">全部诗歌</text>
+            <text class="column-count">查看所有作品</text>
+          </view>
+        </view>
+        <view class="column-card" wx:for="{{columns}}" wx:key="_id" data-id="{{item._id}}" data-name="{{item.name}}" bindtap="enterColumn">
+          <image wx:if="{{item.imageFileID || item.imageUrl}}" src="{{item.imageFileID || item.imageUrl}}" mode="aspectFill" class="column-cover"></image>
+          <view wx:else class="column-cover column-placeholder">{{item.name}}</view>
+          <view class="column-info">
+            <text class="column-title">{{item.name}}</text>
+            <text class="column-count">{{item.poemCount || 0}} 首诗歌</text>
+          </view>
+        </view>
+      </view>
+      <view class="empty-tip" wx:if="{{columns.length === 0}}">
+        <text>暂无诗歌专栏</text>
+        <button class="empty-action-btn" bindtap="loadColumns">重新加载</button>
+      </view>
+    </block>
+
+    <!-- 诗歌列表 -->
+    <block wx:else>
+      <block wx:for="{{poems}}" wx:key="_id">
+        <poem-card poem="{{item}}" keyword="{{keyword}}"></poem-card>
+      </block>
     </block>
 
     <view class="load-more" wx:if="{{loadingMore}}">
@@ -56,9 +74,9 @@
       <text>— 已展示所有诗歌 —</text>
     </view>
 
-    <view class="empty-tip" wx:if="{{!loading && poems.length === 0}}">
+    <view class="empty-tip" wx:if="{{!loading && (selectedColumnId || keyword || likedIds.length > 0) && poems.length === 0}}">
       <text>🌊 没有找到匹配的诗歌</text>
-      <button class="empty-action-btn" bindtap="resetFilters">查看全部诗歌</button>
+      <button class="empty-action-btn" bindtap="resetFilters">查看全部专栏</button>
     </view>
   </scroll-view>
 </view>

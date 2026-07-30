@@ -218,3 +218,71 @@ page {
 .empty-action-btn::after {
   border: none;
 }
+
+/* 专栏网格（参照绘画花园） */
+.column-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18rpx;
+  padding: 10rpx 0;
+}
+
+.column-card {
+  overflow: hidden;
+  border-radius: 20rpx;
+  background: #FFFFFF;
+  border: 2rpx solid rgba(245,166,35,0.14);
+  box-shadow: 0 3rpx 14rpx rgba(0,0,0,0.045);
+}
+
+.column-card:active {
+  transform: scale(0.97);
+}
+
+.column-card-all {
+  background: linear-gradient(135deg, #FFF7E8, #E8F5E9);
+  border-color: rgba(245,166,35,0.2);
+}
+
+.column-cover {
+  display: block;
+  width: 100%;
+  height: 176rpx;
+  background: #F5F5F0;
+}
+
+.column-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16rpx;
+  box-sizing: border-box;
+  background: linear-gradient(135deg, #E8F5E9, #FFF7E8);
+  color: #2D5016;
+  font-size: 32rpx;
+  font-weight: 900;
+  text-align: center;
+  font-family: "STSong", "SimSun", "Noto Serif SC", serif;
+}
+
+.column-info {
+  padding: 16rpx;
+}
+
+.column-title {
+  display: block;
+  font-size: 28rpx;
+  color: #2D5016;
+  font-weight: 900;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: "STSong", "SimSun", "Noto Serif SC", serif;
+  margin-bottom: 4rpx;
+}
+
+.column-count {
+  display: block;
+  font-size: 21rpx;
+  color: #B09A72;
+}
