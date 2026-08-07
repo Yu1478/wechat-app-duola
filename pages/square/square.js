@@ -9,6 +9,9 @@ Page({
   data: {
     columns: [],
     poems: [],
+    topPoems: [],
+    latestPoems: [],
+    themes: ['自然', '想象', '生活', '成长', '书与学习', '其他'],
     loading: true,
     loadingMore: false,
     hasMore: true,
@@ -29,6 +32,7 @@ Page({
       this.loadPoems(true)
     } else {
       this.loadColumns()
+      this.loadDashboard()
     }
   },
   onShow() {
@@ -110,6 +114,25 @@ Page({
       this.setData({ loading: false })
       if (callback) callback()
     })
+  },
+  loadDashboard() {
+    const call = wx.cloud ? wx.cloud.callFunction : callLocal
+    Promise.all([
+      call({ name: 'getPoems', data: { action: 'hot', limit: 3 } }),
+      call({ name: 'getPoems', data: { action: 'latest', limit: 5 } })
+    ]).then(([hotRes, latestRes]) => {
+      this.setData({
+        topPoems: ((hotRes.result && hotRes.result.data) || []).filter(item => Number(item.likes || 0) > 0),
+        latestPoems: (latestRes.result && latestRes.result.data) || []
+      })
+    }).catch(() => {})
+  },
+  openDashboardPoem(e) {
+    const id = e.currentTarget.dataset.id
+    if (id) wx.navigateTo({ url: `/pages/detail/detail?id=${id}` })
+  },
+  filterDashboardTheme(e) {
+    this.onFilterFromHome(e.currentTarget.dataset.theme)
   },
   loadPoems(refresh, callback) {
     if (refresh) pageNum = 1

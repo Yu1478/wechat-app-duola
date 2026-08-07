@@ -5,8 +5,8 @@
     <view class="login-icon">🔐</view>
     <view class="login-title">管理员验证</view>
     <view class="login-desc">使用管理员账号和密码登录</view>
-    <input class="password-input" placeholder="请输入管理员账号" value="{{username}}" bindinput="onUsernameInput" />
-    <input class="password-input" type="password" placeholder="请输入密码" value="{{password}}" bindinput="onPasswordInput" />
+    <input class="password-input" placeholder="请输入管理员账号" value="{{username}}" bindinput="onUsernameInput" confirm-type="next" bindconfirm="focusPassword" />
+    <input class="password-input" type="password" placeholder="请输入密码" value="{{password}}" focus="{{passwordFocus}}" bindtap="focusPassword" bindfocus="onPasswordFocus" bindblur="onPasswordBlur" bindinput="onPasswordInput" cursor-spacing="20" />
     <button class="login-btn {{loading ? 'loading' : ''}}" bindtap="onLogin" disabled="{{loading}}">
       {{loading ? '验证中...' : '确认'}}
     </button>

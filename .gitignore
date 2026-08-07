@@ -4,3 +4,6 @@ cloudfunctions/*/package-lock.json
 *.jsonl
 scripts/poems-full.json
 scripts/import-to-cloud.js
+# 管理员账户与云数据库导出只能保存在受控的私有位置，禁止提交。
+scripts/admins-import.csv
+scripts/database_export-*.json
