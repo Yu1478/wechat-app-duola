@@ -50,9 +50,8 @@ Page({
   onEditProfile() {
     wx.showModal({
       title: '修改昵称',
-      content: '请输入你的昵称',
       editable: true,
-      placeholderText: this.data.nickname,
+      placeholderText: '请输入你的昵称',
       success: (res) => {
         if (res.confirm && res.content) {
           wx.setStorageSync('userNickname', res.content)

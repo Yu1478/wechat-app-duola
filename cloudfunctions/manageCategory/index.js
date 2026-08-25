@@ -9,6 +9,7 @@ exports.main = async (event, context) => {
 
   try {
     await requireAdmin(event, action === 'delete' ? 'poemDelete' : 'poemEdit')
+
     if (action === 'list') {
       const res = await db.collection('categories')
         .orderBy('createTime', 'desc')

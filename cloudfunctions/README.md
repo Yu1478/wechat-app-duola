@@ -1,31 +1,46 @@
-/**
- * 数据库初始化指南
- * 
- * 需要在微信开发者工具的云开发控制台中创建以下集合：
- * 
- * 1. poems - 诗歌集合
- * 2. comments - 评论集合
- * 3. admins - 管理员集合
- * 4. categories - 分类集合
- * 
- * 步骤：
- * 1. 在微信开发者工具中打开"云开发"控制台
- * 2. 进入"数据库"标签
- * 3. 创建上述4个集合
- * 
- * 4. 在 admins 集合中添加一条记录：
- * {
- *   "password": "duolapoem2024"  // 请修改为实际密码
- * }
- * 
- * 5. 通过管理后台的"发布新诗"功能逐首添加诗歌
- *    或使用 batchImport 云函数批量导入（参考 seed-data.js）
- * 
- * 6. 上传并部署所有云函数：
- *    - 右键 cloudfunctions 目录下的每个文件夹 -> 上传并部署
- * 
- * 7. 在 app.js 中配置云环境 ID（如使用默认环境可跳过）
- */
+# 云开发初始化
 
-// 管理员密码：duolapoem2024
-// 可通过修改 admins 集合中的记录更改密码
+## 数据库集合
+
+首次部署时需要在云开发控制台创建：
+
+- `poems`
+- `comments`
+- `recordings`
+- `admins`
+- `categories`
+- `artworks`
+- `artworkColumns`
+
+`adminSessions` 和 `adminPermissionRequests` 会由云函数首次运行时自动创建；也可以提前手动创建。
+
+## 首个超级管理员
+
+在 `admins` 集合中添加一条初始化记录：
+
+```json
+{
+  "username": "admin",
+  "name": "超级管理员",
+  "password": "replace-before-use",
+  "role": "super_admin"
+}
+```
+
+首次使用账号和密码登录后，`adminVerify` 会把旧的明文密码自动迁移为带随机盐的密码哈希，并补全默认权限。历史数据没有 `username` 时，可使用原管理员名称登录；唯一超级管理员也可使用账号 `admin` 完成首次迁移。
+
+## 部署
+
+修改管理功能后，需要重新上传并部署这些云函数：
+
+- `adminVerify`
+- `manageAdmin`
+- `manageArtwork`
+- `managePoem`
+- `manageCategory`
+- `manageComment`
+- `batchImport`
+- `clearPoems`
+- `getArtworks`
+
+管理类云函数现在要求有效的管理员会话，并在服务端校验具体操作权限。不要只部署前端页面而遗漏云函数。

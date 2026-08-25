@@ -121,9 +121,11 @@ exports.main = async (event) => {
 
     let res = await db.collection('admins').where({ username }).limit(1).get()
     if (!res.data.length) {
+      // 兼容旧数据：首次登录时可直接使用原管理员名称作为账号。
       res = await db.collection('admins').where({ name: username }).limit(1).get()
     }
     if (!res.data.length && username === 'admin') {
+      // 历史版本只有密码时，允许唯一超级管理员用 admin 完成首次迁移。
       res = await db.collection('admins').where({ role: 'super_admin' }).limit(1).get()
     }
     const admin = res.data && res.data[0]

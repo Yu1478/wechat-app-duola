@@ -2,7 +2,7 @@
 <view class="page-wrap">
   <view class="filter-bar">
     <view class="search-box">
-      <input class="search-input" placeholder="搜索作者或关键词" value="{{keyword}}" bindinput="onSearchInput" bindconfirm="onSearch" confirm-type="search" />
+      <input class="search-input" placeholder="搜索作品题目或作者" value="{{keyword}}" bindinput="onSearchInput" bindconfirm="onSearch" confirm-type="search" />
       <text class="search-action" wx:if="{{keyword}}" bindtap="onClearSearch">清除</text>
       <text class="search-action primary" wx:else bindtap="onSearch">搜索</text>
     </view>

@@ -86,38 +86,18 @@ exports.main = async (event) => {
 
     const permissions = {
       createColumn: 'columnManage',
-      updateColumn: 'columnManage',
       deleteColumn: 'columnManage',
       create: 'artworkCreate',
       batchCreate: 'artworkCreate',
       update: 'artworkEdit',
       toggleStatus: 'artworkEdit',
-      delete: 'artworkDelete',
-      listArtworksByColumn: 'artworkEdit',
-      removeArtworksFromColumn: 'artworkEdit',
-      addArtworksToColumn: 'artworkEdit'
+      delete: 'artworkDelete'
     }
     await requireAdmin(event, permissions[action])
 
     if (action === 'listColumns') {
-      const [colRes, totalResult] = await Promise.all([
-        db.collection('artworkColumns').orderBy('createTime', 'desc').limit(200).get(),
-        db.collection('artworks').where({}).count()
-      ])
-      const total = totalResult.total
-      const allArtworks = []
-      const batchSize = 100
-      for (let skip = 0; skip < total; skip += batchSize) {
-        const batch = await db.collection('artworks')
-          .field({ columnId: true, status: true })
-          .skip(skip).limit(batchSize).get()
-        allArtworks.push(...(batch.data || []))
-      }
-      const columns = (colRes.data || []).map(col => ({
-        ...col,
-        artworkCount: allArtworks.filter(a => (a.status || 'published') === 'published' && a.columnId === col._id).length
-      }))
-      return { success: true, data: columns }
+      const res = await db.collection('artworkColumns').orderBy('createTime', 'desc').limit(200).get()
+      return { success: true, data: res.data || [] }
     }
 
     if (action === 'createColumn') {
@@ -138,25 +118,6 @@ exports.main = async (event) => {
           updateTime: now
         }
       })
-      return { success: true }
-    }
-
-    if (action === 'updateColumn' && columnId) {
-      const now = formatTime()
-      const updateData = { updateTime: now }
-      if (columnName !== undefined && String(columnName).trim()) {
-        updateData.name = String(columnName).trim()
-      }
-      if (columnImageFileID !== undefined) {
-        updateData.imageFileID = columnImageFileID
-        updateData.imageUrl = columnImageFileID
-      }
-      await db.collection('artworkColumns').doc(columnId).update({ data: updateData })
-      if (updateData.name) {
-        await db.collection('artworks').where({ columnId }).update({
-          data: { columnName: updateData.name, updateTime: now }
-        }).catch(() => {})
-      }
       return { success: true }
     }
 
@@ -251,56 +212,13 @@ exports.main = async (event) => {
     }
 
     if (action === 'deleteColumn' && columnId) {
-      // 自动将专栏内作品移出（设置空专栏）
-      const now = formatTime()
-      const artworksInCol = await db.collection('artworks').where({ columnId }).get()
-      for (const aw of (artworksInCol.data || [])) {
-        await db.collection('artworks').doc(aw._id).update({
-          data: { columnId: '', columnName: '', updateTime: now }
-        }).catch(() => {})
-      }
+      const artworksRes = await db.collection('artworks').where({ columnId }).limit(1).get()
+      if ((artworksRes.data || []).length > 0) return { success: false, message: '请先删除专栏内作品' }
       const doc = await db.collection('artworkColumns').doc(columnId).get().catch(() => ({ data: null }))
       await db.collection('artworkColumns').doc(columnId).remove()
       const fileID = doc.data && doc.data.imageFileID
       if (fileID) await cloud.deleteFile({ fileList: [fileID] }).catch(() => {})
       return { success: true }
-    }
-
-    if (action === 'listArtworksByColumn' && columnId) {
-      const artworksRes = await db.collection('artworks').where({ columnId }).get()
-      return { success: true, data: (artworksRes.data || []).map(a => ({
-        _id: a._id,
-        title: a.title, author: a.author, keywords: a.keywords,
-        keywordText: a.keywordText || '', likes: a.likes || 0, views: a.views || 0,
-        imageFileID: a.imageFileID || a.imageUrl || '',
-        status: a.status || 'published', createTime: a.createTime
-      })) }
-    }
-
-    if (action === 'removeArtworksFromColumn' && columnId && event.artworkIds) {
-      const ids = Array.isArray(event.artworkIds) ? event.artworkIds : [event.artworkIds]
-      const now = formatTime()
-      for (const id of ids) {
-        await db.collection('artworks').doc(id).update({
-          data: { columnId: '', columnName: '', updateTime: now }
-        }).catch(() => {})
-      }
-      await updateColumnCount(columnId, -ids.length, now)
-      return { success: true, data: { removedCount: ids.length } }
-    }
-
-    if (action === 'addArtworksToColumn' && columnId && event.artworkIds) {
-      const col = await getColumn(columnId)
-      if (!col) return { success: false, message: '专栏不存在' }
-      const ids = Array.isArray(event.artworkIds) ? event.artworkIds : [event.artworkIds]
-      const now = formatTime()
-      for (const id of ids) {
-        await db.collection('artworks').doc(id).update({
-          data: { columnId, columnName: col.name, updateTime: now }
-        }).catch(() => {})
-      }
-      await updateColumnCount(columnId, ids.length, now)
-      return { success: true, data: { addedCount: ids.length } }
     }
 
     if (action === 'delete' && artworkId) {
