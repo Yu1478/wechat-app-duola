@@ -13,6 +13,8 @@ page {
 
 /* 筛选栏 */
 .filter-bar {
+  width: 100%;
+  box-sizing: border-box;
   padding: 20rpx 30rpx;
   background: #FFF8E7;
   position: sticky;
@@ -164,12 +166,40 @@ page {
 
 /* 诗歌列表 */
 .poem-list {
+  width: 100%;
+  box-sizing: border-box;
   flex: 1;
   height: calc(100vh - 200rpx);
   padding: 0 30rpx 30rpx;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
+
+.dashboard-section { margin: 10rpx 0 34rpx; }
+.dashboard-heading { margin-bottom: 18rpx; color: #2D5016; font-size: 32rpx; font-weight: 800; font-family: "STSong", "SimSun", serif; }
+.theme-grid { display: flex; flex-wrap: wrap; gap: 14rpx; }
+.theme-item { padding: 14rpx 24rpx; border: 2rpx solid #5A3B2E; border-radius: 16rpx; background: #F2E3D1; color: #B86922; font-size: 24rpx; font-weight: 700; line-height: 1.2; }
+.theme-item:active { background: #E7CFAE; }
+.podium { display: flex; justify-content: center; align-items: flex-end; gap: 16rpx; padding: 20rpx 0 0; }
+.podium-item { display: flex; flex-direction: column; align-items: center; width: 200rpx; min-width: 0; }
+.podium-item:active { transform: scale(0.96); }
+.podium-rank-badge { width: 56rpx; height: 56rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 12rpx; color: #fff; font-size: 28rpx; font-weight: 800; box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.15); }
+.gold .podium-rank-badge { background: linear-gradient(135deg, #FFD700, #FFA000); color: #8B6914; }
+.silver .podium-rank-badge { background: linear-gradient(135deg, #E8E8E8, #BDBDBD); color: #555; }
+.bronze .podium-rank-badge { background: linear-gradient(135deg, #D4A76A, #A0522D); }
+.podium-title { max-width: 180rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #2D5016; font-size: 24rpx; font-weight: 700; text-align: center; }
+.podium-author { margin-top: 4rpx; color: #999; font-size: 20rpx; }
+.podium-likes { margin: 4rpx 0 12rpx; color: #F5A623; font-size: 20rpx; }
+.podium-bar { width: 100%; border-radius: 16rpx 16rpx 0 0; }
+.bar-gold { height: 160rpx; background: linear-gradient(180deg, #FFD700, #FFA000); }
+.bar-silver { height: 120rpx; background: linear-gradient(180deg, #E0E0E0, #BDBDBD); }
+.bar-bronze { height: 90rpx; background: linear-gradient(180deg, #D4A76A, #A0522D); }
+.rank-row { display: flex; align-items: center; gap: 14rpx; min-height: 88rpx; padding: 14rpx 24rpx; margin-bottom: 10rpx; border-radius: 14rpx; background: #FFFFFF; box-sizing: border-box; }
+.rank-num { width: 36rpx; height: 36rpx; line-height: 36rpx; border-radius: 50%; text-align: center; background: #2D5016; color: #fff; font-size: 21rpx; font-weight: 800; }
+.rank-content { flex: 1; min-width: 0; }
+.rank-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 26rpx; color: #2D5016; font-weight: 700; }
+.rank-meta { display: block; margin-top: 5rpx; font-size: 20rpx; color: #B09A72; }
+.dashboard-empty { padding: 26rpx 0; text-align: center; color: #B8AA96; font-size: 23rpx; }
 
 .load-more {
   text-align: center;

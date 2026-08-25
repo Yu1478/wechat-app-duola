@@ -28,13 +28,13 @@
       },
       {
         "pagePath": "pages/square/square",
-        "text": "诗歌海滩",
+        "text": "朵腊有棵树",
         "iconPath": "images/tab_square.png",
         "selectedIconPath": "images/tab_square_active.png"
       },
       {
         "pagePath": "pages/artworks/artworks",
-        "text": "绘画花园",
+        "text": "朵腊有画说",
         "iconPath": "images/tab_art.png",
         "selectedIconPath": "images/tab_art_active.png"
       },

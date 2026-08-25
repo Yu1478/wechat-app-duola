@@ -16,7 +16,15 @@ const ADMIN_ACTION_PERMISSIONS = {
   publishBgImage: 'imageReview',
   approveBgImage: 'imageReview',
   rejectBgImage: 'imageReview',
-  resetEngagementStats: 'statsReset'
+  resetEngagementStats: 'statsReset',
+  listPoemColumns: 'poemEdit',
+  createPoemColumn: 'poemEdit',
+  updatePoemColumn: 'poemEdit',
+  deletePoemColumn: 'poemEdit',
+  initDefaultColumn: 'poemCreate',
+  listPoemsByColumn: 'poemEdit',
+  removePoemsFromColumn: 'poemEdit',
+  addPoemsToColumn: 'poemEdit'
 }
 
 function formatTime(date = new Date()) {
@@ -68,8 +76,21 @@ function normalizeOpacity(value) {
   return Math.max(0, Math.min(100, parsed))
 }
 
+async function ensureCollection(name) {
+  try {
+    await db.collection(name).limit(1).get()
+  } catch (err) {
+    const message = String(err && (err.errMsg || err.message || err))
+    if (!/collection|not exist|DATABASE_COLLECTION_NOT_EXIST|does not exist/i.test(message)) throw err
+    await db.createCollection(name).catch(createErr => {
+      const createMessage = String(createErr && (createErr.errMsg || createErr.message || createErr))
+      if (!/already exist|existed|DATABASE_COLLECTION_ALREADY_EXIST/i.test(createMessage)) throw createErr
+    })
+  }
+}
+
 exports.main = async (event, context) => {
-  const { action, poemId, title, author, grade, age, teacher, theme, content, imageUrl, recommended, status, audioFileID, bgImageFileID, bgImageOpacity, fileID, uploaderName, submissionId, recordingId, liked, nickname, duration } = event
+  const { action, poemId, title, author, grade, age, teacher, theme, content, imageUrl, recommended, status, audioFileID, bgImageFileID, bgImageOpacity, fileID, uploaderName, submissionId, recordingId, liked, nickname, duration, columnId } = event
   const wxContext = cloud.getWXContext()
   const openid = wxContext.OPENID
 
@@ -77,14 +98,196 @@ exports.main = async (event, context) => {
     const requiredPermission = ADMIN_ACTION_PERMISSIONS[action]
     if (requiredPermission) await requireAdmin(event, requiredPermission)
 
+    if (action === 'listPoemColumns') {
+      await ensureCollection('poemColumns')
+      // 分页获取所有诗歌的 columnId 和 status，确保超过 100 首时仍能准确计数
+      const countRes = await db.collection('poems').count()
+      const totalPoems = countRes.total || 0
+      const batchSize = 100
+      const poemTasks = []
+      for (let i = 0; i < totalPoems; i += batchSize) {
+        poemTasks.push(db.collection('poems').skip(i).limit(batchSize).field({ columnId: true, status: true }).get())
+      }
+      const poemBatches = await Promise.all(poemTasks)
+      const allPoems = poemBatches.reduce((list, r) => list.concat(r.data || []), [])
+
+      const [colRes] = await Promise.all([
+        db.collection('poemColumns').orderBy('createTime', 'desc').limit(200).get()
+      ])
+      const columns = (colRes.data || []).map(col => ({
+        ...col,
+        poemCount: allPoems.filter(p => (p.status || 'published') === 'published' && p.columnId === col._id).length
+      }))
+      return { success: true, data: columns }
+    }
+
+    if (action === 'listPoemsByColumn' && event.columnId) {
+      // 分页获取某专栏的所有诗歌
+      const countRes = await db.collection('poems').where({ columnId: event.columnId }).count()
+      const total = countRes.total || 0
+      const batchSize = 100
+      const tasks = []
+      for (let i = 0; i < total; i += batchSize) {
+        tasks.push(db.collection('poems').where({ columnId: event.columnId }).skip(i).limit(batchSize).get())
+      }
+      const batches = await Promise.all(tasks)
+      const poems = batches.reduce((list, r) => list.concat(r.data || []), [])
+      return { success: true, data: poems.map(p => ({
+        _id: p._id,
+        title: p.title, author: p.author, grade: p.grade, theme: p.theme,
+        status: p.status || 'published', recommended: p.recommended || false,
+        likes: p.likes || 0, views: p.views || 0,
+        createTime: p.createTime
+      })) }
+    }
+
+    if (action === 'removePoemsFromColumn' && event.columnId && event.poemIds) {
+      // 将指定诗歌移出专栏（设为无专栏，可后续归入待分类）
+      const poemIds = Array.isArray(event.poemIds) ? event.poemIds : [event.poemIds]
+      const now = formatTime()
+      for (const pid of poemIds) {
+        await db.collection('poems').doc(pid).update({
+          data: { columnId: '', columnName: '', updateTime: now }
+        }).catch(() => {})
+      }
+      // 更新专栏计数
+      await db.collection('poemColumns').doc(event.columnId).update({
+        data: { poemCount: _.inc(-poemIds.length), updateTime: now }
+      }).catch(() => {})
+      return { success: true, data: { removedCount: poemIds.length } }
+    }
+
+    if (action === 'addPoemsToColumn' && event.columnId && event.poemIds) {
+      // 将指定诗歌加入专栏
+      const colRes = await db.collection('poemColumns').doc(event.columnId).get().catch(() => ({ data: null }))
+      const colName = (colRes.data && colRes.data.name) || ''
+      if (!colName) return { success: false, message: '专栏不存在' }
+      const poemIds = Array.isArray(event.poemIds) ? event.poemIds : [event.poemIds]
+      const now = formatTime()
+      for (const pid of poemIds) {
+        await db.collection('poems').doc(pid).update({
+          data: { columnId: event.columnId, columnName: colName, updateTime: now }
+        }).catch(() => {})
+      }
+      await db.collection('poemColumns').doc(event.columnId).update({
+        data: { poemCount: _.inc(poemIds.length), updateTime: now }
+      }).catch(() => {})
+      return { success: true, data: { addedCount: poemIds.length } }
+    }
+
+    if (action === 'createPoemColumn') {
+      const name = String(event.columnName || '').trim()
+      if (!name) return { success: false, message: '请填写专栏名称' }
+      const duplicate = await db.collection('poemColumns').where({ name }).limit(1).get()
+      if ((duplicate.data || []).length) return { success: false, message: '专栏名称已存在' }
+      const now = formatTime()
+      await db.collection('poemColumns').add({
+        data: {
+          name,
+          imageFileID: event.columnImageFileID || '',
+          imageUrl: event.columnImageFileID || '',
+          poemCount: 0,
+          status: 'published',
+          createTime: now,
+          updateTime: now
+        }
+      })
+      return { success: true }
+    }
+
+    if (action === 'updatePoemColumn' && event.columnId) {
+      const colId = event.columnId
+      const now = formatTime()
+      const updateData = { updateTime: now }
+      if (event.columnName !== undefined && String(event.columnName).trim()) {
+        updateData.name = String(event.columnName).trim()
+      }
+      if (event.columnImageFileID !== undefined) {
+        updateData.imageFileID = event.columnImageFileID
+        updateData.imageUrl = event.columnImageFileID
+      }
+      await db.collection('poemColumns').doc(colId).update({ data: updateData })
+      // 同步更新该专栏下所有诗歌的 columnName
+      if (updateData.name) {
+        await db.collection('poems').where({ columnId: colId }).update({
+          data: { columnName: updateData.name, updateTime: now }
+        }).catch(() => {})
+      }
+      return { success: true }
+    }
+
+    if (action === 'deletePoemColumn' && event.columnId) {
+      // 先查找或创建"待分类"专栏
+      let defaultCol = await db.collection('poemColumns').where({ name: '待分类' }).limit(1).get()
+      let defaultColumn = (defaultCol.data || [])[0]
+      if (!defaultColumn) {
+        const now = formatTime()
+        const result = await db.collection('poemColumns').add({
+          data: { name: '待分类', imageFileID: '', imageUrl: '', poemCount: 0, status: 'published', createTime: now, updateTime: now }
+        })
+        const colRes = await db.collection('poemColumns').doc(result._id).get()
+        defaultColumn = colRes.data
+      }
+      // 将该专栏下的诗歌移动到"待分类"
+      if (defaultColumn) {
+        const poemsInCol = await db.collection('poems').where({ columnId: event.columnId }).get()
+        for (const poem of (poemsInCol.data || [])) {
+          await db.collection('poems').doc(poem._id).update({
+            data: { columnId: defaultColumn._id, columnName: '待分类', updateTime: formatTime() }
+          }).catch(() => {})
+        }
+        if ((poemsInCol.data || []).length > 0) {
+          await db.collection('poemColumns').doc(defaultColumn._id).update({
+            data: { poemCount: _.inc((poemsInCol.data || []).length), updateTime: formatTime() }
+          }).catch(() => {})
+        }
+      }
+      // 删除专栏
+      await db.collection('poemColumns').doc(event.columnId).remove()
+      return { success: true }
+    }
+
+    if (action === 'initDefaultColumn') {
+      await ensureCollection('poemColumns')
+      const defaultName = '待分类'
+      let colRes = await db.collection('poemColumns').where({ name: defaultName }).limit(1).get()
+      let defaultColumn = (colRes.data || [])[0]
+      if (!defaultColumn) {
+        const now = formatTime()
+        const result = await db.collection('poemColumns').add({
+          data: { name: defaultName, imageFileID: '', imageUrl: '', poemCount: 0, status: 'published', createTime: now, updateTime: now }
+        })
+        colRes = await db.collection('poemColumns').doc(result._id).get()
+        defaultColumn = colRes.data
+      }
+      if (!defaultColumn) return { success: false, message: '创建待分类专栏失败' }
+      const unclassified1 = await db.collection('poems').where({ columnId: _.exists(false) }).get()
+      const unclassified2 = await db.collection('poems').where({ columnId: '' }).get()
+      const unclassified = { data: [...(unclassified1.data || []), ...(unclassified2.data || [])] }
+      let count = 0
+      for (const poem of (unclassified.data || [])) {
+        await db.collection('poems').doc(poem._id).update({ data: { columnId: defaultColumn._id, columnName: defaultColumn.name, updateTime: formatTime() } })
+        count++
+      }
+      await db.collection('poemColumns').doc(defaultColumn._id).update({ data: { poemCount: _.inc(count), updateTime: formatTime() } })
+      return { success: true, data: { columnId: defaultColumn._id, columnName: defaultColumn.name, movedCount: count } }
+    }
+
     if (action === 'create') {
       const now = new Date()
       const timeStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`
+      let columnName = ''
+      if (columnId) {
+        const colRes = await db.collection('poemColumns').doc(columnId).get().catch(() => ({ data: null }))
+        columnName = (colRes.data && colRes.data.name) || ''
+      }
       await db.collection('poems').add({
         data: {
           title, author, grade, age: normalizeAge(age),
           teacher: teacher || '', theme, content,
           imageUrl: imageUrl || '',
+          columnId: columnId || '',
+          columnName,
           likes: 0, views: 0,
           recommended: recommended || false,
           status: status || 'published',
@@ -92,6 +295,11 @@ exports.main = async (event, context) => {
           updateTime: timeStr
         }
       })
+      if (columnId) {
+        await db.collection('poemColumns').doc(columnId).update({
+          data: { poemCount: _.inc(1), updateTime: formatTime() }
+        }).catch(() => {})
+      }
       return { success: true }
     }
 
@@ -110,6 +318,39 @@ exports.main = async (event, context) => {
       if (bgImageOpacity !== undefined) updateData.bgImageOpacity = normalizeOpacity(bgImageOpacity)
       if (recommended !== undefined) updateData.recommended = recommended
       if (status !== undefined) updateData.status = status
+
+      // 获取当前诗歌信息，用于判断 columnId 变化
+      const oldPoem = await db.collection('poems').doc(poemId).get().catch(() => ({ data: null }))
+      const oldColumnId = oldPoem.data && oldPoem.data.columnId
+
+      if (columnId !== undefined) {
+        const colRes = await db.collection('poemColumns').doc(columnId).get().catch(() => ({ data: null }))
+        const colName = (colRes.data && colRes.data.name) || ''
+        updateData.columnId = columnId
+        updateData.columnName = colName
+
+        // 如果专栏改变了，更新新旧专栏的计数
+        if (oldColumnId && oldColumnId !== columnId) {
+          await db.collection('poemColumns').doc(oldColumnId).update({
+            data: { poemCount: _.inc(-1), updateTime: formatTime() }
+          }).catch(() => {})
+          await db.collection('poemColumns').doc(columnId).update({
+            data: { poemCount: _.inc(1), updateTime: formatTime() }
+          }).catch(() => {})
+        } else if (!oldColumnId) {
+          // 之前没有专栏，现在设置了专栏
+          await db.collection('poemColumns').doc(columnId).update({
+            data: { poemCount: _.inc(1), updateTime: formatTime() }
+          }).catch(() => {})
+        }
+      } else if (oldColumnId && oldColumnId !== '' && (columnId === '' || columnId === null)) {
+        // 清除了专栏
+        updateData.columnId = ''
+        updateData.columnName = ''
+        await db.collection('poemColumns').doc(oldColumnId).update({
+          data: { poemCount: _.inc(-1), updateTime: formatTime() }
+        }).catch(() => {})
+      }
 
       await db.collection('poems').doc(poemId).update({
         data: updateData
@@ -313,9 +554,17 @@ exports.main = async (event, context) => {
     }
 
     if (action === 'delete' && poemId) {
+      const delPoem = await db.collection('poems').doc(poemId).get().catch(() => ({ data: null }))
       await db.collection('poems').doc(poemId).remove()
       // 同时删除关联评论
       await db.collection('comments').where({ poemId }).remove()
+      // 更新专栏计数
+      const delColId = delPoem.data && delPoem.data.columnId
+      if (delColId) {
+        await db.collection('poemColumns').doc(delColId).update({
+          data: { poemCount: _.inc(-1), updateTime: formatTime() }
+        }).catch(() => {})
+      }
       return { success: true }
     }
 

@@ -13,7 +13,6 @@ Page({
     poemColumns: [],
     artworkThemes: ['自然', '家乡', '校园', '人物', '想象', '节日', '其他'],
     rankScope: 'poem',
-    latestScope: 'poem',
     searchScope: 'poem',
     loading: true,
     artworkLoading: true,
@@ -82,7 +81,7 @@ Page({
     const call = wx.cloud ? wx.cloud.callFunction : callLocal
     call({
       name: 'getArtworks',
-      data: { action: 'latest', limit: 3 }
+      data: { action: 'latest', limit: 5 }
     }).then(res => {
       if (res.result && res.result.data) {
         this.setData({ latestArtworks: res.result.data, artworkLoading: false })
@@ -161,10 +160,6 @@ Page({
   switchRankScope(e) {
     const scope = e.currentTarget.dataset.scope
     if (scope) this.setData({ rankScope: scope })
-  },
-  switchLatestScope(e) {
-    const scope = e.currentTarget.dataset.scope
-    if (scope) this.setData({ latestScope: scope })
   },
   onPoemTap(e) {
     const id = e.currentTarget.dataset.id

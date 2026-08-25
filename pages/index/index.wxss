@@ -10,67 +10,40 @@ page {
 /* Hero区域 */
 .hero-section {
   position: relative;
-  padding-top: 140rpx;
-  padding-bottom: 50rpx;
-  min-height: 400rpx;
   overflow: hidden;
+  background: #FFF8E7;
 }
 
-.hero-bg {
-  position: absolute;
-  top: 0;
-  left: 0;
+.hero-image {
+  display: block;
   width: 100%;
-  height: 100%;
-  z-index: 0;
 }
 
+.hero-section::before,
 .hero-section::after {
   content: '';
   position: absolute;
-  top: 0;
   left: 0;
   right: 0;
+  pointer-events: none;
+}
+
+.hero-section::before {
+  top: 0;
+  height: 140rpx;
+  background: linear-gradient(180deg, rgba(211,190,165,0.78) 0%, rgba(211,190,165,0) 100%);
+}
+
+.hero-section::after {
   bottom: 0;
-  z-index: 1;
-  background: linear-gradient(180deg, rgba(255,248,231,0.85) 0%, rgba(255,248,231,0.4) 50%, rgba(255,248,231,0.92) 100%);
-}
-
-.hero-content {
-  position: relative;
-  z-index: 2;
-  padding: 0 40rpx;
-  text-align: center;
-}
-
-.slogan-title {
-  font-size: 52rpx;
-  font-weight: 800;
-  color: #2D5016;
-  letter-spacing: 6rpx;
-  margin-bottom: 12rpx;
-  font-family: "STSong", "SimSun", "Noto Serif SC", serif;
-  text-shadow: 0 2rpx 8rpx rgba(45,80,22,0.1);
-}
-
-.slogan-sub {
-  font-size: 26rpx;
-  color: #666;
-  margin-bottom: 8rpx;
-}
-
-.slogan-desc {
-  font-size: 28rpx;
-  color: #D4A76A;
-  font-style: italic;
-  margin-bottom: 30rpx;
+  height: 100rpx;
+  background: linear-gradient(180deg, rgba(211,190,165,0) 0%, #D3BEA5 100%);
 }
 
 /* 搜索栏 */
 .search-bar-wrap {
-  position: relative;
-  z-index: 2;
-  padding: 0 30rpx;
+  padding: 38rpx 30rpx 30rpx;
+  background: linear-gradient(180deg, #D3BEA5 0%, #FFF8E7 100%);
 }
 
 .search-scope {
@@ -132,11 +105,11 @@ page {
 }
 
 .module-card {
-  min-height: 174rpx;
-  padding: 26rpx 24rpx;
+  min-height: 0;
+  padding: 0;
   border-radius: 24rpx;
   box-sizing: border-box;
-  color: #2D5016;
+  overflow: hidden;
   border: 2rpx solid rgba(255,255,255,0.75);
   box-shadow: 0 4rpx 18rpx rgba(0,0,0,0.055);
 }
@@ -145,26 +118,9 @@ page {
   transform: scale(0.97);
 }
 
-.module-card.poetry {
-  background: linear-gradient(135deg, #FFF7E8, #E8F5E9);
-}
-
-.module-card.artwork {
-  background: linear-gradient(135deg, #E8F5E9, #FFF7E8);
-}
-
-.module-title {
-  font-size: 32rpx;
-  font-weight: 900;
-  line-height: 1.25;
-  font-family: "STSong", "SimSun", "Noto Serif SC", serif;
-}
-
-.module-desc {
-  margin-top: 14rpx;
-  font-size: 23rpx;
-  color: #6A5A40;
-  line-height: 1.45;
+.module-card image {
+  display: block;
+  width: 100%;
 }
 
 .section-title-wrap {

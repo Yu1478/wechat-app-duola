@@ -43,10 +43,42 @@ Page({
     canManageAdmins: false,
     requestablePermissions: [],
     sessionLoading: true,
+    // 折叠面板状态：true=折叠隐藏，false=展开显示
+    foldedSections: {
+      poemColumnCreate: true,
+      poemColumnList: true,
+      poemList: false,
+      imagePending: false,
+      imagePublished: true,
+      columnCreate: true,
+      artworkCreate: true,
+      artworkColumnList: true,
+      artworkList: false,
+      statsCleanup: true,
+      permissionRequests: true,
+      adminList: false
+    },
     // 诗歌管理
     poems: [],
     filteredPoems: [],
     bgPoems: [],
+    poemColumns: [],
+    poemColumnForm: { name: '', imageFileID: '' },
+    poemColumnUploading: false,
+    poemColumnSaving: false,
+    showPoemColumnEditor: false,
+    editingPoemColumnId: '',
+    poemColumnEditForm: { name: '', imageFileID: '' },
+    poemColumnEditUploading: false,
+    poemColumnEditSaving: false,
+    selectedPoemColumnName: '',
+    // 专栏详情模式
+    columnDetailMode: false,
+    columnDetail: null,
+    columnPoems: [],
+    columnPoemsLoading: false,
+    addablePoems: [],
+    searchAddableKeyword: '',
     poemSearchKeyword: '',
     poemBgFilter: 'all',
     poemFilterTabs: [
@@ -86,6 +118,18 @@ Page({
     artworkBatchItems: [],
     batchArtworkForm: { columnId: '', author: '', keywords: '' },
     selectedBatchColumnName: '',
+    // 绘画专栏详情模式
+    artworkColumnDetailMode: false,
+    artworkColumnDetail: null,
+    artworkColumnArtworks: [],
+    artworkColumnArtworksLoading: false,
+    artworkAddableArtworks: [],
+    artworkSearchAddableKeyword: '',
+    showArtworkColumnEditor: false,
+    editingArtworkColumnId: '',
+    artworkColumnEditForm: { name: '', imageFileID: '' },
+    artworkColumnEditUploading: false,
+    artworkColumnEditSaving: false,
     // 分类管理
     categories: [],
     newCategory: '',
@@ -120,6 +164,7 @@ Page({
       }
       this.applyAdminSession(result)
       this.loadPoems()
+      this.loadPoemColumns()
       this.loadStats()
     }).catch(() => {
       this.clearAdminSession()
@@ -164,7 +209,10 @@ Page({
   switchTab(e) {
     const idx = parseInt(e.currentTarget.dataset.index)
     this.setData({ activeTab: idx })
-    if (idx === 0) this.loadPoems()
+    if (idx === 0) {
+      this.loadPoems()
+      this.loadPoemColumns()
+    }
     if (idx === 1) {
       this.loadPendingImages()
       this.loadPoems()
@@ -175,6 +223,117 @@ Page({
       this.loadAdmins()
       if (this.data.adminRole === 'super_admin') this.loadPermissionRequests()
     }
+  },
+
+  toggleFold(e) {
+    const key = e.currentTarget.dataset.foldKey
+    if (key) this.setData({ [`foldedSections.${key}`]: !this.data.foldedSections[key] })
+  },
+
+  // ===== 专栏详情模式 =====
+  enterColumnDetail(e) {
+    const columnId = e.currentTarget.dataset.id || e.currentTarget.dataset.columnId
+    const column = this.data.poemColumns.find(item => item._id === columnId)
+    if (!column) return
+    this.setData({ columnDetailMode: true, columnDetail: column, columnPoems: [], columnPoemsLoading: true })
+    this.callAdmin('managePoem', { action: 'listPoemsByColumn', columnId }).then(res => {
+      if (res.result && res.result.success) {
+        this.setData({ columnPoems: res.result.data || [], columnPoemsLoading: false })
+      } else {
+        this.setData({ columnPoemsLoading: false })
+      }
+    }).catch(() => this.setData({ columnPoemsLoading: false }))
+  },
+  exitColumnDetail() {
+    this.setData({
+      columnDetailMode: false, columnDetail: null, columnPoems: [],
+      addablePoems: [], searchAddableKeyword: ''
+    })
+  },
+  // 从专栏中移出诗歌（移到"待分类"）
+  onRemovePoemFromColumn(e) {
+    if (!this.data.adminPermissions.poemEdit) return this.showPermissionDenied('poemEdit')
+    const poemId = e.currentTarget.dataset.id
+    const columnId = this.data.columnDetail._id
+    const poem = this.data.columnPoems.find(p => p._id === poemId)
+    wx.showModal({
+      title: '移出专栏',
+      content: `确定将《${poem ? poem.title : ''}》移出"${this.data.columnDetail.name}"吗？`,
+      success: (res) => {
+        if (!res.confirm) return
+        this.callAdmin('managePoem', { action: 'removePoemsFromColumn', columnId, poemIds: [poemId] }).then(r => {
+          if (r.result && r.result.success) {
+            wx.showToast({ title: '已移出', icon: 'success' })
+            this.enterColumnDetail({ currentTarget: { dataset: { id: columnId } } })
+            this.loadPoemColumns()
+          } else {
+            wx.showToast({ title: this.friendlyError(r.result, '操作失败'), icon: 'none' })
+          }
+        })
+      }
+    })
+  },
+  // 在专栏中删除诗歌
+  onDeletePoemFromColumn(e) {
+    if (!this.data.adminPermissions.poemDelete) return this.showPermissionDenied('poemDelete')
+    const poemId = e.currentTarget.dataset.id
+    const poem = this.data.columnPoems.find(p => p._id === poemId)
+    wx.showModal({
+      title: '确认删除',
+      content: `确定删除《${poem ? poem.title : ''}》吗？删除后不可恢复。`,
+      confirmText: '删除',
+      confirmColor: '#C62828',
+      success: (res) => {
+        if (!res.confirm) return
+        wx.showLoading({ title: '删除中...' })
+        this.callAdmin('managePoem', { action: 'delete', poemId }).then(r => {
+          wx.hideLoading()
+          if (r.result && r.result.success) {
+            wx.showToast({ title: '已删除', icon: 'success' })
+            this.enterColumnDetail({ currentTarget: { dataset: { id: this.data.columnDetail._id } } })
+            this.loadPoemColumns()
+            this.loadPoems()
+          } else {
+            wx.showToast({ title: this.friendlyError(r.result, '删除失败'), icon: 'none' })
+          }
+        }).catch((err) => {
+          wx.hideLoading()
+          wx.showToast({ title: this.friendlyError(err, '删除失败'), icon: 'none' })
+        })
+      }
+    })
+  },
+  // 搜索可添加的诗歌（不在当前专栏的）
+  onSearchAddablePoems(e) {
+    const keyword = String(e.detail.value || '').trim().toLowerCase()
+    this.setData({ searchAddableKeyword: keyword })
+    if (!keyword) { this.setData({ addablePoems: [] }); return }
+    // 从全部诗歌中查找不在当前专栏的
+    const columnId = this.data.columnDetail._id
+    const allPoems = this.data.poems || []
+    const matched = allPoems.filter(p => {
+      if (p.columnId === columnId) return false
+      const kw = keyword
+      return [p.title, p.author, p.theme, p.teacher].some(v => String(v || '').toLowerCase().includes(kw))
+    }).slice(0, 30)
+    this.setData({ addablePoems: matched })
+  },
+  onClearSearchAddable() {
+    this.setData({ searchAddableKeyword: '', addablePoems: [] })
+  },
+  onAddPoemToColumn(e) {
+    if (!this.data.adminPermissions.poemEdit) return this.showPermissionDenied('poemEdit')
+    const poemId = e.currentTarget.dataset.id
+    const columnId = this.data.columnDetail._id
+    this.callAdmin('managePoem', { action: 'addPoemsToColumn', columnId, poemIds: [poemId] }).then(r => {
+      if (r.result && r.result.success) {
+        wx.showToast({ title: '已添加到专栏', icon: 'success' })
+        this.enterColumnDetail({ currentTarget: { dataset: { id: columnId } } })
+        this.loadPoemColumns()
+      } else {
+        wx.showToast({ title: this.friendlyError(r.result, '添加失败'), icon: 'none' })
+      }
+    })
   },
 
   // ===== 诗歌管理 =====
@@ -232,7 +391,8 @@ Page({
     if (!this.data.adminPermissions.poemCreate) return this.showPermissionDenied('poemCreate')
     this.setData({
       showEditor: true, isEditing: false, editId: '',
-      form: { title: '', author: '', grade: '四年级', age: '', teacher: '', theme: '自然', content: '', imageUrl: '', recommended: false, status: 'published' }
+      selectedPoemColumnName: '',
+      form: { title: '', author: '', grade: '四年级', age: '', teacher: '', theme: '自然', content: '', imageUrl: '', columnId: '', recommended: false, status: 'published' }
     })
   },
   onEditPoem(e) {
@@ -240,9 +400,11 @@ Page({
     const id = e.currentTarget.dataset.id
     const poem = this.data.poems.find(p => p._id === id)
     if (!poem) return
+    const poemColumn = this.data.poemColumns.find(c => c._id === poem.columnId)
     this.setData({
       showEditor: true, isEditing: true, editId: id,
-      form: { title: poem.title, author: poem.author, grade: poem.grade, age: poem.age ? poem.age.toString() : '', teacher: poem.teacher || '', theme: poem.theme, content: poem.content, imageUrl: poem.imageUrl || '', recommended: poem.recommended || false, status: poem.status || 'published' }
+      selectedPoemColumnName: (poemColumn && poemColumn.name) || poem.columnName || '',
+      form: { title: poem.title, author: poem.author, grade: poem.grade, age: poem.age ? poem.age.toString() : '', teacher: poem.teacher || '', theme: poem.theme, content: poem.content, imageUrl: poem.imageUrl || '', columnId: poem.columnId || '', recommended: poem.recommended || false, status: poem.status || 'published' }
     })
   },
   onFormChange(e) {
@@ -265,7 +427,6 @@ Page({
     this.setData({ [`form.${field}`]: e.detail.value })
   },
   onImageUpload() {
-    // 用标题和作者生成云存储路径，便于管理员后续排查。
     if (!this.data.form.title || !this.data.form.author) {
       wx.showToast({ title: '请先填写标题和作者', icon: 'none' })
       return
@@ -380,6 +541,209 @@ Page({
     })
   },
   cancelEdit() { this.setData({ showEditor: false }) },
+
+  // ===== 诗歌专栏管理 =====
+  loadPoemColumns() {
+    this.callAdmin('managePoem', { action: 'listPoemColumns' }).then(res => {
+      if (res.result && res.result.success) {
+        this.setData({ poemColumns: res.result.data || [] })
+      }
+    }).catch(() => {})
+  },
+  onPoemColumnFormChange(e) {
+    const field = e.currentTarget.dataset.field
+    this.setData({ [`poemColumnForm.${field}`]: e.detail.value })
+  },
+  onPoemColumnImageUpload() {
+    if (this.data.poemColumnUploading) return
+    wx.chooseImage({
+      count: 1,
+      sizeType: ['compressed'],
+      success: (res) => {
+        const filePath = res.tempFilePaths[0]
+        const ext = filePath.split('.').pop() || 'jpg'
+        const safeName = String(this.data.poemColumnForm.name || '诗歌专栏').trim() || '诗歌专栏'
+        const cloudPath = `poem-columns/${safeName}_${Date.now()}.${ext}`
+        this.setData({ poemColumnUploading: true })
+        wx.showLoading({ title: '上传中...' })
+        wx.cloud.uploadFile({ cloudPath, filePath }).then(uploadRes => {
+          wx.hideLoading()
+          this.setData({
+            'poemColumnForm.imageFileID': uploadRes.fileID,
+            poemColumnUploading: false
+          })
+          wx.showToast({ title: '专栏图已上传', icon: 'success' })
+        }).catch((err) => {
+          wx.hideLoading()
+          this.setData({ poemColumnUploading: false })
+          wx.showToast({ title: this.friendlyError(err, '上传失败'), icon: 'none' })
+        })
+      }
+    })
+  },
+  onSavePoemColumn() {
+    const form = this.data.poemColumnForm
+    if (!String(form.name || '').trim()) {
+      wx.showToast({ title: '请填写专栏名称', icon: 'none' })
+      return
+    }
+    if (this.data.poemColumnSaving) return
+    this.setData({ poemColumnSaving: true })
+    wx.showLoading({ title: '保存中...' })
+    this.callAdmin('managePoem', {
+      action: 'createPoemColumn',
+      columnName: form.name,
+      columnImageFileID: form.imageFileID
+    }).then(res => {
+      wx.hideLoading()
+      this.setData({ poemColumnSaving: false })
+      if (res.result && res.result.success) {
+        wx.showToast({ title: '专栏已创建', icon: 'success' })
+        this.setData({ poemColumnForm: { name: '', imageFileID: '' } })
+        this.loadPoemColumns()
+      } else {
+        wx.showToast({ title: this.friendlyError(res.result, '保存失败', 'managePoem'), icon: 'none' })
+      }
+    }).catch((err) => {
+      wx.hideLoading()
+      this.setData({ poemColumnSaving: false })
+      wx.showToast({ title: this.friendlyError(err, '保存失败', 'managePoem'), icon: 'none' })
+    })
+  },
+  onInitPoemColumn() {
+    wx.showModal({
+      title: '初始化待分类专栏',
+      content: '将自动创建"待分类"专栏，并把所有未分类诗歌归入其中。',
+      success: (res) => {
+        if (!res.confirm) return
+        wx.showLoading({ title: '初始化中...' })
+        this.callAdmin('managePoem', { action: 'initDefaultColumn' }).then(result => {
+          wx.hideLoading()
+          if (result.result && result.result.success) {
+            const data = result.result.data || {}
+            wx.showToast({ title: `已归入 ${data.movedCount || 0} 首`, icon: 'success' })
+            this.loadPoemColumns()
+            this.loadPoems()
+          } else {
+            wx.showToast({ title: this.friendlyError(result.result, '初始化失败', 'managePoem'), icon: 'none' })
+          }
+        }).catch((err) => {
+          wx.hideLoading()
+          wx.showToast({ title: this.friendlyError(err, '初始化失败', 'managePoem'), icon: 'none' })
+        })
+      }
+    })
+  },
+  onDeletePoemColumn(e) {
+    const columnId = e.currentTarget.dataset.id
+    const column = this.data.poemColumns.find(item => item._id === columnId)
+    if (!column) return
+    wx.showModal({
+      title: '删除诗歌专栏',
+      content: `确定删除"${column.name}"吗？专栏内有诗歌时不会删除。`,
+      confirmText: '删除',
+      confirmColor: '#C62828',
+      success: (res) => {
+        if (!res.confirm) return
+        this.callAdmin('managePoem', { action: 'deletePoemColumn', columnId }).then(result => {
+          if (result.result && result.result.success) {
+            wx.showToast({ title: '专栏已删除', icon: 'success' })
+            this.loadPoemColumns()
+          } else {
+            wx.showToast({ title: this.friendlyError(result.result, '删除失败', 'managePoem'), icon: 'none' })
+          }
+        })
+      }
+    })
+  },
+  onEditPoemColumn(e) {
+    const columnId = e.currentTarget.dataset.id
+    const column = this.data.poemColumns.find(item => item._id === columnId)
+    if (!column) return
+    this.setData({
+      showPoemColumnEditor: true,
+      editingPoemColumnId: columnId,
+      poemColumnEditForm: {
+        name: column.name || '',
+        imageFileID: column.imageFileID || column.imageUrl || ''
+      }
+    })
+  },
+  onPoemColumnEditFormChange(e) {
+    const field = e.currentTarget.dataset.field
+    this.setData({ [`poemColumnEditForm.${field}`]: e.detail.value })
+  },
+  onPoemColumnEditImageUpload() {
+    if (this.data.poemColumnEditUploading) return
+    wx.chooseImage({
+      count: 1,
+      sizeType: ['compressed'],
+      success: (res) => {
+        const filePath = res.tempFilePaths[0]
+        const ext = filePath.split('.').pop() || 'jpg'
+        const cloudPath = `poem-columns/edit_${Date.now()}.${ext}`
+        this.setData({ poemColumnEditUploading: true })
+        wx.showLoading({ title: '上传中...' })
+        wx.cloud.uploadFile({ cloudPath, filePath }).then(uploadRes => {
+          wx.hideLoading()
+          this.setData({
+            'poemColumnEditForm.imageFileID': uploadRes.fileID,
+            poemColumnEditUploading: false
+          })
+          wx.showToast({ title: '封面上传成功', icon: 'success' })
+        }).catch((err) => {
+          wx.hideLoading()
+          this.setData({ poemColumnEditUploading: false })
+          wx.showToast({ title: this.friendlyError(err, '上传失败'), icon: 'none' })
+        })
+      }
+    })
+  },
+  onUpdatePoemColumn() {
+    if (!this.data.adminPermissions.poemEdit) return this.showPermissionDenied('poemEdit')
+    const form = this.data.poemColumnEditForm
+    const columnId = this.data.editingPoemColumnId
+    if (!String(form.name || '').trim()) {
+      wx.showToast({ title: '请填写专栏名称', icon: 'none' })
+      return
+    }
+    if (this.data.poemColumnEditSaving) return
+    this.setData({ poemColumnEditSaving: true })
+    wx.showLoading({ title: '保存中...' })
+    this.callAdmin('managePoem', {
+      action: 'updatePoemColumn',
+      columnId,
+      columnName: form.name,
+      columnImageFileID: form.imageFileID
+    }).then(res => {
+      wx.hideLoading()
+      this.setData({ poemColumnEditSaving: false })
+      if (res.result && res.result.success) {
+        wx.showToast({ title: '专栏已更新', icon: 'success' })
+        this.setData({ showPoemColumnEditor: false })
+        this.loadPoemColumns()
+      } else {
+        wx.showToast({ title: this.friendlyError(res.result, '更新失败', 'managePoem'), icon: 'none' })
+      }
+    }).catch((err) => {
+      wx.hideLoading()
+      this.setData({ poemColumnEditSaving: false })
+      wx.showToast({ title: this.friendlyError(err, '更新失败', 'managePoem'), icon: 'none' })
+    })
+  },
+  cancelPoemColumnEdit() {
+    this.setData({ showPoemColumnEditor: false })
+  },
+  onPoemColumnChange(e) {
+    const index = Number(e.detail.value) || 0
+    const column = this.data.poemColumns[index]
+    if (column) {
+      this.setData({
+        'form.columnId': column._id,
+        selectedPoemColumnName: column.name || ''
+      })
+    }
+  },
 
   loadPendingImages() {
     this.setData({ imagesLoading: true })
@@ -642,7 +1006,7 @@ Page({
     if (!column) return
     wx.showModal({
       title: '删除绘画专栏',
-      content: `确定删除“${column.name}”吗？专栏内有作品时不会删除。`,
+      content: `确定删除"${column.name}"吗？专栏内的作品将自动移出。`,
       confirmText: '删除',
       confirmColor: '#C62828',
       success: (res) => {
@@ -658,6 +1022,189 @@ Page({
       }
     })
   },
+  // ===== 绘画专栏详情模式 =====
+  enterArtworkColumnDetail(e) {
+    const columnId = e.currentTarget.dataset.id || e.currentTarget.dataset.columnId
+    const column = this.data.artworkColumns.find(item => item._id === columnId)
+    if (!column) return
+    this.setData({ artworkColumnDetailMode: true, artworkColumnDetail: column, artworkColumnArtworks: [], artworkColumnArtworksLoading: true })
+    this.callAdmin('manageArtwork', { action: 'listArtworksByColumn', columnId }).then(res => {
+      if (res.result && res.result.success) {
+        this.setData({ artworkColumnArtworks: res.result.data || [], artworkColumnArtworksLoading: false })
+      } else {
+        this.setData({ artworkColumnArtworksLoading: false })
+      }
+    }).catch(() => this.setData({ artworkColumnArtworksLoading: false }))
+  },
+  exitArtworkColumnDetail() {
+    this.setData({
+      artworkColumnDetailMode: false, artworkColumnDetail: null, artworkColumnArtworks: [],
+      artworkAddableArtworks: [], artworkSearchAddableKeyword: ''
+    })
+  },
+  // 从专栏中移出绘画
+  onRemoveArtworkFromColumn(e) {
+    if (!this.data.adminPermissions.artworkEdit) return this.showPermissionDenied('artworkEdit')
+    const artworkId = e.currentTarget.dataset.id
+    const columnId = this.data.artworkColumnDetail._id
+    const artwork = this.data.artworkColumnArtworks.find(a => a._id === artworkId)
+    wx.showModal({
+      title: '移出专栏',
+      content: `确定将${artwork ? artwork.title : ''}移出"${this.data.artworkColumnDetail.name}"吗？`,
+      success: (res) => {
+        if (!res.confirm) return
+        this.callAdmin('manageArtwork', { action: 'removeArtworksFromColumn', columnId, artworkIds: [artworkId] }).then(r => {
+          if (r.result && r.result.success) {
+            wx.showToast({ title: '已移出', icon: 'success' })
+            this.enterArtworkColumnDetail({ currentTarget: { dataset: { id: columnId } } })
+            this.loadArtworks()
+          } else {
+            wx.showToast({ title: this.friendlyError(r.result, '操作失败'), icon: 'none' })
+          }
+        })
+      }
+    })
+  },
+  // 在专栏中删除绘画
+  onDeleteArtworkFromColumn(e) {
+    if (!this.data.adminPermissions.artworkDelete) return this.showPermissionDenied('artworkDelete')
+    const artworkId = e.currentTarget.dataset.id
+    const artwork = this.data.artworkColumnArtworks.find(a => a._id === artworkId)
+    wx.showModal({
+      title: '确认删除',
+      content: `确定删除${artwork ? artwork.title : ''}吗？删除后不可恢复。`,
+      confirmText: '删除',
+      confirmColor: '#C62828',
+      success: (res) => {
+        if (!res.confirm) return
+        wx.showLoading({ title: '删除中...' })
+        this.callAdmin('manageArtwork', { action: 'delete', artworkId }).then(r => {
+          wx.hideLoading()
+          if (r.result && r.result.success) {
+            wx.showToast({ title: '已删除', icon: 'success' })
+            this.enterArtworkColumnDetail({ currentTarget: { dataset: { id: this.data.artworkColumnDetail._id } } })
+            this.loadArtworks()
+          } else {
+            wx.showToast({ title: this.friendlyError(r.result, '删除失败'), icon: 'none' })
+          }
+        }).catch((err) => {
+          wx.hideLoading()
+          wx.showToast({ title: this.friendlyError(err, '删除失败'), icon: 'none' })
+        })
+      }
+    })
+  },
+  // 搜索可添加的绘画（不在当前专栏的）
+  onSearchAddableArtworks(e) {
+    const keyword = String(e.detail.value || '').trim().toLowerCase()
+    this.setData({ artworkSearchAddableKeyword: keyword })
+    if (!keyword) { this.setData({ artworkAddableArtworks: [] }); return }
+    const columnId = this.data.artworkColumnDetail._id
+    const allArtworks = this.data.artworks || []
+    const matched = allArtworks.filter(a => {
+      if (a.columnId === columnId) return false
+      const kw = keyword
+      return [a.title, a.author].some(v => String(v || '').toLowerCase().includes(kw))
+    }).slice(0, 30)
+    this.setData({ artworkAddableArtworks: matched })
+  },
+  onClearSearchAddableArtworks() {
+    this.setData({ artworkSearchAddableKeyword: '', artworkAddableArtworks: [] })
+  },
+  onAddArtworkToColumn(e) {
+    if (!this.data.adminPermissions.artworkEdit) return this.showPermissionDenied('artworkEdit')
+    const artworkId = e.currentTarget.dataset.id
+    const columnId = this.data.artworkColumnDetail._id
+    this.callAdmin('manageArtwork', { action: 'addArtworksToColumn', columnId, artworkIds: [artworkId] }).then(r => {
+      if (r.result && r.result.success) {
+        wx.showToast({ title: '已添加到专栏', icon: 'success' })
+        this.enterArtworkColumnDetail({ currentTarget: { dataset: { id: columnId } } })
+        this.loadArtworks()
+      } else {
+        wx.showToast({ title: this.friendlyError(r.result, '添加失败'), icon: 'none' })
+      }
+    })
+  },
+  // 编辑绘画专栏名称/封面
+  onEditArtworkColumn(e) {
+    const columnId = e.currentTarget.dataset.id
+    const column = this.data.artworkColumns.find(item => item._id === columnId)
+    if (!column) return
+    this.setData({
+      showArtworkColumnEditor: true,
+      editingArtworkColumnId: columnId,
+      artworkColumnEditForm: {
+        name: column.name || '',
+        imageFileID: column.imageFileID || column.imageUrl || ''
+      }
+    })
+  },
+  onArtworkColumnEditFormChange(e) {
+    const field = e.currentTarget.dataset.field
+    this.setData({ [`artworkColumnEditForm.${field}`]: e.detail.value })
+  },
+  onArtworkColumnEditImageUpload() {
+    if (this.data.artworkColumnEditUploading) return
+    wx.chooseImage({
+      count: 1,
+      sizeType: ['compressed'],
+      success: (res) => {
+        const filePath = res.tempFilePaths[0]
+        const ext = filePath.split('.').pop() || 'jpg'
+        const cloudPath = `artwork-columns/edit_${Date.now()}.${ext}`
+        this.setData({ artworkColumnEditUploading: true })
+        wx.showLoading({ title: '上传中...' })
+        wx.cloud.uploadFile({ cloudPath, filePath }).then(uploadRes => {
+          wx.hideLoading()
+          this.setData({
+            'artworkColumnEditForm.imageFileID': uploadRes.fileID,
+            artworkColumnEditUploading: false
+          })
+          wx.showToast({ title: '封面上传成功', icon: 'success' })
+        }).catch((err) => {
+          wx.hideLoading()
+          this.setData({ artworkColumnEditUploading: false })
+          wx.showToast({ title: this.friendlyError(err, '上传失败'), icon: 'none' })
+        })
+      }
+    })
+  },
+  onUpdateArtworkColumn() {
+    if (!this.data.adminPermissions.columnManage) return this.showPermissionDenied('columnManage')
+    const form = this.data.artworkColumnEditForm
+    const columnId = this.data.editingArtworkColumnId
+    if (!String(form.name || '').trim()) {
+      wx.showToast({ title: '请填写专栏名称', icon: 'none' })
+      return
+    }
+    if (this.data.artworkColumnEditSaving) return
+    this.setData({ artworkColumnEditSaving: true })
+    wx.showLoading({ title: '保存中...' })
+    this.callAdmin('manageArtwork', {
+      action: 'updateColumn',
+      columnId,
+      columnName: form.name,
+      columnImageFileID: form.imageFileID
+    }).then(res => {
+      wx.hideLoading()
+      this.setData({ artworkColumnEditSaving: false })
+      if (res.result && res.result.success) {
+        wx.showToast({ title: '专栏已更新', icon: 'success' })
+        this.setData({ showArtworkColumnEditor: false })
+        this.loadArtworks()
+      } else {
+        wx.showToast({ title: this.friendlyError(res.result, '更新失败', 'manageArtwork'), icon: 'none' })
+      }
+    }).catch((err) => {
+      wx.hideLoading()
+      this.setData({ artworkColumnEditSaving: false })
+      wx.showToast({ title: this.friendlyError(err, '更新失败', 'manageArtwork'), icon: 'none' })
+    })
+  },
+  cancelArtworkColumnEdit() {
+    this.setData({ showArtworkColumnEditor: false })
+  },
+
   onArtworkColumnChange(e) {
     const index = Number(e.detail.value) || 0
     const column = this.data.artworkColumns[index]
@@ -1018,7 +1565,7 @@ Page({
     const label = this.permissionLabel(permission)
     wx.showModal({
       title: '需要申请权限',
-      content: `当前账号没有“${label}”权限，可向超级管理员提交申请。`,
+      content: `当前账号没有"${label}"权限，可向超级管理员提交申请。`,
       editable: true,
       placeholderText: '申请说明（可选）',
       confirmText: '提交申请',

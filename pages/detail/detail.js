@@ -49,10 +49,18 @@ Page({
   },
 
   onShow() {
+    this.enableShareMenus()
     this.syncEngagementReset()
     if (this.data.poemId && this.data.poem) {
       this.loadPoemDetail(this.data.poemId, { skipView: true })
     }
+  },
+
+  enableShareMenus() {
+    wx.showShareMenu({
+      withShareTicket: true,
+      menus: ['shareAppMessage', 'shareTimeline']
+    })
   },
 
   onUnload() {
@@ -711,6 +719,9 @@ Page({
   onShareTimeline() {
     const poem = this.data.poem
     if (!poem) return {}
-    return { title: `${poem.title} - ${poem.author}` }
+    return {
+      title: `${poem.title} - ${poem.author}`,
+      query: `id=${encodeURIComponent(poem._id)}`
+    }
   }
 })

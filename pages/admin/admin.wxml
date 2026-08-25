@@ -1,11 +1,10 @@
-<!-- pages/admin/admin.wxml -->
 <navigation-bar title="管理后台" back="{{true}}" color="#2D5016" background="#FFF8E7"></navigation-bar>
 
 <view class="page-wrap">
   <!-- 管理员信息栏 -->
   <view class="admin-info-bar">
-    <text class="admin-info-text">👤 {{adminName}} · {{adminUsername}} ({{adminRole === 'super_admin' ? '超级管理员' : '管理员'}})</text>
-    <text class="logout-btn" bindtap="onLogout">退出</text>
+    <text class="admin-info-text">{{adminName}} · {{adminRole === 'super_admin' ? '超级管理员' : '管理员'}}</text>
+    <text class="logout-btn" bindtap="onLogout">退出登录</text>
   </view>
 
   <!-- Tab导航 -->
@@ -29,6 +28,151 @@
     <view class="admin-header">
       <button class="btn-primary" bindtap="onNewPoem" wx:if="{{adminPermissions.poemCreate}}">＋ 发布新诗</button>
     </view>
+
+    <!-- 诗歌专栏管理 -->
+    <view class="fold-section">
+      <view class="fold-header" bindtap="toggleFold" data-fold-key="poemColumnCreate">
+        <view class="fold-header-inner">
+          <text class="fold-title">创建诗歌专栏</text>
+        </view>
+        <text class="fold-arrow">{{foldedSections.poemColumnCreate ? '▸' : '▾'}}</text>
+      </view>
+      <view class="fold-body" wx:if="{{!foldedSections.poemColumnCreate}}">
+        <view class="artwork-entry-card">
+          <view class="section-heading-row">
+            <text class="section-title">创建专栏</text>
+            <button class="mode-switch-btn" bindtap="onInitPoemColumn">初始化待分类</button>
+          </view>
+          <view class="artwork-form-layout">
+            <view class="artwork-upload-box" bindtap="onPoemColumnImageUpload">
+              <image wx:if="{{poemColumnForm.imageFileID}}" src="{{poemColumnForm.imageFileID}}" mode="aspectFill" class="artwork-upload-preview"></image>
+              <view wx:else class="artwork-upload-empty">
+                <text class="upload-main">{{poemColumnUploading ? '上传中...' : '选择封面'}}</text>
+                <text class="upload-sub">专栏封面（可选）</text>
+              </view>
+            </view>
+            <view class="artwork-form-fields">
+              <view class="form-group">
+                <text class="form-label">专栏名称 *</text>
+                <input class="form-input" placeholder="例如：山林里的诗" value="{{poemColumnForm.name}}" data-field="name" bindinput="onPoemColumnFormChange" />
+              </view>
+              <button class="save-btn column-save-btn" bindtap="onSavePoemColumn">{{poemColumnSaving ? '保存中...' : '创建专栏'}}</button>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 诗歌专栏列表 -->
+    <view class="fold-section">
+      <view class="fold-header" bindtap="toggleFold" data-fold-key="poemColumnList">
+        <view class="fold-header-inner">
+          <text class="fold-title">诗歌专栏</text>
+          <text class="fold-count">{{poemColumns.length}}</text>
+        </view>
+        <text class="fold-arrow">{{foldedSections.poemColumnList ? '▸' : '▾'}}</text>
+      </view>
+      <!-- 专栏列表 -->
+      <view class="fold-body" wx:if="{{!foldedSections.poemColumnList && !columnDetailMode}}">
+        <view class="comment-section">
+          <view class="artwork-admin-item" wx:for="{{poemColumns}}" wx:key="_id" bindtap="enterColumnDetail" data-id="{{item._id}}">
+            <image class="artwork-admin-thumb" wx:if="{{item.imageFileID || item.imageUrl}}" src="{{item.imageFileID || item.imageUrl}}" mode="aspectFill"></image>
+            <view class="artwork-admin-thumb artwork-admin-thumb-text" wx:else>
+              <text class="thumb-text">{{item.name.slice(0, 2)}}</text>
+            </view>
+            <view class="admin-poem-info">
+              <view class="admin-poem-title">{{item.name}}</view>
+              <view class="admin-poem-meta">{{item.poemCount || 0}} 首诗歌</view>
+            </view>
+            <view class="admin-poem-actions">
+              <text class="action-btn edit" data-id="{{item._id}}" bindtap="onEditPoemColumn" catchtap>编辑</text>
+              <text class="action-btn delete" data-id="{{item._id}}" bindtap="onDeletePoemColumn" catchtap>删除</text>
+            </view>
+          </view>
+          <view class="empty-tip" wx:if="{{poemColumns.length === 0}}">暂无诗歌专栏</view>
+        </view>
+      </view>
+
+      <!-- 专栏详情 -->
+      <view class="fold-body" wx:if="{{!foldedSections.poemColumnList && columnDetailMode}}">
+        <view class="comment-section">
+          <!-- 详情头部 -->
+          <view class="section-heading-row">
+            <view class="section-title" style="max-width: 60%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;">{{columnDetail.name}} · {{columnPoems.length}} 首</view>
+            <text class="action-btn edit" bindtap="exitColumnDetail">返回专栏列表</text>
+          </view>
+
+          <!-- 添加诗歌 -->
+          <view class="poem-tools" style="margin-bottom: 16rpx;">
+            <input class="poem-search-input" placeholder="搜索诗歌标题或作者添加到本专栏" value="{{searchAddableKeyword}}" bindinput="onSearchAddablePoems" />
+            <view class="addable-poem-list" wx:if="{{searchAddableKeyword && addablePoems.length > 0}}">
+              <view class="batch-artwork-item" wx:for="{{addablePoems}}" wx:key="_id">
+                <view class="admin-poem-info">
+                  <view class="admin-poem-title" style="font-size: 24rpx;">{{item.title}} · {{item.author}}</view>
+                  <view class="admin-poem-meta" style="font-size: 21rpx;">{{item.theme}} · {{item.grade}}</view>
+                </view>
+                <text class="action-btn status" data-id="{{item._id}}" bindtap="onAddPoemToColumn">添加</text>
+              </view>
+            </view>
+            <view class="empty-tip" wx:if="{{searchAddableKeyword && addablePoems.length === 0}}" style="padding: 20rpx 0;">没有找到可添加的诗歌</view>
+          </view>
+
+          <!-- 专栏内诗歌列表 -->
+          <view wx:if="{{columnPoemsLoading}}" class="empty-tip" style="padding: 30rpx 0;">加载中...</view>
+          <view wx:elif="{{columnPoems.length === 0}}" class="empty-tip" style="padding: 30rpx 0;">该专栏暂无诗歌</view>
+          <view wx:else>
+            <view class="artwork-admin-item" wx:for="{{columnPoems}}" wx:key="_id">
+              <view class="admin-poem-info" bindtap="onEditPoem" catchtap data-id="{{item._id}}">
+                <view class="admin-poem-title" style="font-size: 25rpx;">{{item.title}}</view>
+                <view class="admin-poem-meta" style="font-size: 22rpx;">{{item.author}} · {{item.theme}} · ❤{{item.likes || 0}} · 👁{{item.views || 0}}</view>
+              </view>
+              <view class="admin-poem-actions">
+                <text class="action-btn toggle" data-id="{{item._id}}" bindtap="onRemovePoemFromColumn">移出</text>
+                <text class="action-btn delete" data-id="{{item._id}}" bindtap="onDeletePoemFromColumn">删除</text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 专栏编辑弹窗 -->
+    <view class="editor-overlay" wx:if="{{showPoemColumnEditor}}" bindtap="cancelPoemColumnEdit"></view>
+    <view class="editor-panel" wx:if="{{showPoemColumnEditor}}">
+      <scroll-view scroll-y class="editor-scroll">
+        <view class="editor-title">编辑诗歌专栏</view>
+        <view class="artwork-form-layout">
+          <view class="artwork-upload-box" bindtap="onPoemColumnEditImageUpload">
+            <image wx:if="{{poemColumnEditForm.imageFileID}}" src="{{poemColumnEditForm.imageFileID}}" mode="aspectFill" class="artwork-upload-preview"></image>
+            <view wx:else class="artwork-upload-empty">
+              <text class="upload-main">{{poemColumnEditUploading ? '上传中...' : '更换封面'}}</text>
+              <text class="upload-sub">专栏封面（可选）</text>
+            </view>
+          </view>
+          <view class="artwork-form-fields">
+            <view class="form-group">
+              <text class="form-label">专栏名称 *</text>
+              <input class="form-input" placeholder="输入专栏名称" value="{{poemColumnEditForm.name}}" data-field="name" bindinput="onPoemColumnEditFormChange" />
+            </view>
+            <view class="editor-actions">
+              <button class="cancel-btn" bindtap="cancelPoemColumnEdit">取消</button>
+              <button class="save-btn" bindtap="onUpdatePoemColumn">{{poemColumnEditSaving ? '保存中...' : '保存修改'}}</button>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+
+    <!-- 诗歌列表 -->
+    <view class="fold-section">
+      <view class="fold-header" bindtap="toggleFold" data-fold-key="poemList">
+        <view class="fold-header-inner">
+          <text class="fold-title">诗歌列表</text>
+          <text class="fold-count">{{filteredPoems.length}}/{{poems.length}}</text>
+        </view>
+        <text class="fold-arrow">{{foldedSections.poemList ? '▸' : '▾'}}</text>
+      </view>
+      <view class="fold-body" wx:if="{{!foldedSections.poemList}}">
     <view class="poem-tools">
       <input class="poem-search-input" placeholder="搜索标题、作者、主题或老师" value="{{poemSearchKeyword}}" bindinput="onPoemSearchInput" />
       <view class="poem-filter-tabs">
@@ -50,6 +194,7 @@
             <text class="status-badge {{item.status}}" wx:if="{{item.status === 'draft'}}">草稿</text>
             <text class="recommend-badge" wx:if="{{item.recommended}}">推荐</text>
             <text class="bg-badge" wx:if="{{item.bgImageFileID || item.imageUrl}}">背景</text>
+            <text class="column-badge" wx:if="{{item.columnName}}">{{item.columnName}}</text>
           </view>
           <view class="admin-poem-meta">{{item.author}} · {{item.grade}} · {{item.theme}} · ❤{{item.likes || 0}} · 👁{{item.views || 0}}</view>
         </view>
@@ -65,6 +210,8 @@
         </view>
       </view>
       <view class="empty-tip" wx:if="{{filteredPoems.length === 0 && !loading}}">没有匹配的诗歌</view>
+    </view>
+      </view>
     </view>
 
     <!-- 编辑器弹窗 -->
@@ -103,6 +250,12 @@
           </picker>
         </view>
         <view class="form-group">
+          <text class="form-label">所属专栏</text>
+          <picker mode="selector" range="{{poemColumns}}" range-key="name" bindchange="onPoemColumnChange">
+            <view class="form-input picker">{{selectedPoemColumnName || '无专栏'}}</view>
+          </picker>
+        </view>
+        <view class="form-group">
           <text class="form-label">正文 *</text>
           <textarea class="form-textarea" placeholder="输入诗歌正文..." value="{{form.content}}" data-field="content" bindinput="onFormChange" maxlength="3000" />
         </view>
@@ -132,8 +285,16 @@
       <text class="published-meta">《{{lastPublishedBg.poemTitle}}》 · {{lastPublishedBg.bgImageOpacity}}% 显示强度</text>
     </view>
 
+    <view class="fold-section">
+      <view class="fold-header" bindtap="toggleFold" data-fold-key="imagePending">
+        <view class="fold-header-inner">
+          <text class="fold-title">待审背景图片</text>
+          <text class="fold-count">{{pendingImages.length}}</text>
+        </view>
+        <text class="fold-arrow">{{foldedSections.imagePending ? '▸' : '▾'}}</text>
+      </view>
+      <view class="fold-body" wx:if="{{!foldedSections.imagePending}}">
     <view class="comment-section">
-      <view class="section-title">待审背景图片 ({{pendingImages.length}})</view>
       <view class="image-review-card" wx:for="{{pendingImages}}" wx:key="_id">
         <view class="image-review-preview">
           <image class="review-bg-image" src="{{item.fileID}}" mode="aspectFill"></image>
@@ -171,9 +332,19 @@
       </view>
       <view class="empty-tip" wx:if="{{pendingImages.length === 0 && !imagesLoading}}">暂无待审背景图片</view>
     </view>
+      </view>
+    </view>
 
+    <view class="fold-section">
+      <view class="fold-header" bindtap="toggleFold" data-fold-key="imagePublished">
+        <view class="fold-header-inner">
+          <text class="fold-title">已发布背景</text>
+          <text class="fold-count">{{bgPoems.length}}</text>
+        </view>
+        <text class="fold-arrow">{{foldedSections.imagePublished ? '▸' : '▾'}}</text>
+      </view>
+      <view class="fold-body" wx:if="{{!foldedSections.imagePublished}}">
     <view class="comment-section">
-      <view class="section-title">已发布背景 ({{bgPoems.length}})</view>
       <view class="published-bg-item" wx:for="{{bgPoems}}" wx:key="_id">
         <image class="published-bg-thumb" src="{{item.bgImageFileID || item.imageUrl}}" mode="aspectFill"></image>
         <view class="published-bg-info">
@@ -184,35 +355,51 @@
       </view>
       <view class="empty-tip" wx:if="{{bgPoems.length === 0}}">暂无已发布背景</view>
     </view>
+      </view>
+    </view>
   </scroll-view>
 
   <!-- Tab 2: 绘画管理 -->
   <scroll-view scroll-y class="tab-content" wx:if="{{activeTab === 2}}" scroll-into-view="{{artworkScrollIntoView}}" scroll-with-animation>
-    <view class="artwork-entry-card" wx:if="{{adminPermissions.columnManage}}">
-      <view class="section-title">创建绘画专栏</view>
-      <view class="artwork-form-layout">
-        <view class="artwork-upload-box" bindtap="onColumnImageUpload">
-          <image wx:if="{{columnForm.imageFileID}}" src="{{columnForm.imageFileID}}" mode="aspectFill" class="artwork-upload-preview"></image>
-          <view wx:else class="artwork-upload-empty">
-            <text class="upload-main">{{columnUploading ? '上传中...' : '选择图片'}}</text>
-            <text class="upload-sub">专栏封面</text>
+    <view class="fold-section" wx:if="{{adminPermissions.columnManage}}">
+      <view class="fold-header" bindtap="toggleFold" data-fold-key="columnCreate">
+        <view class="fold-header-inner">
+          <text class="fold-title">创建绘画专栏</text>
+        </view>
+        <text class="fold-arrow">{{foldedSections.columnCreate ? '▸' : '▾'}}</text>
+      </view>
+      <view class="fold-body" wx:if="{{!foldedSections.columnCreate}}">
+      <view class="artwork-entry-card">
+        <view class="artwork-form-layout">
+          <view class="artwork-upload-box" bindtap="onColumnImageUpload">
+            <image wx:if="{{columnForm.imageFileID}}" src="{{columnForm.imageFileID}}" mode="aspectFill" class="artwork-upload-preview"></image>
+            <view wx:else class="artwork-upload-empty">
+              <text class="upload-main">{{columnUploading ? '上传中...' : '选择图片'}}</text>
+              <text class="upload-sub">专栏封面</text>
+            </view>
+          </view>
+          <view class="artwork-form-fields">
+            <view class="form-group">
+              <text class="form-label">专栏名称 *</text>
+              <input class="form-input" placeholder="例如：春天的颜色" value="{{columnForm.name}}" data-field="name" bindinput="onColumnFormChange" />
+            </view>
+            <button class="save-btn column-save-btn" bindtap="onSaveColumn">{{columnSaving ? '保存中...' : '创建专栏'}}</button>
           </view>
         </view>
-        <view class="artwork-form-fields">
-          <view class="form-group">
-            <text class="form-label">专栏名称 *</text>
-            <input class="form-input" placeholder="例如：春天的颜色" value="{{columnForm.name}}" data-field="name" bindinput="onColumnFormChange" />
-          </view>
-          <button class="save-btn column-save-btn" bindtap="onSaveColumn">{{columnSaving ? '保存中...' : '创建专栏'}}</button>
-        </view>
+      </view>
       </view>
     </view>
 
-    <view id="artwork-editor" class="artwork-entry-card" wx:if="{{adminPermissions.artworkCreate || artworkEditingId}}">
-      <view class="section-heading-row">
-        <view class="section-title">{{artworkEditingId ? '编辑绘画作品' : (artworkBatchMode ? '批量导入绘画' : '录入绘画作品')}}</view>
-        <button class="mode-switch-btn" wx:if="{{adminPermissions.artworkCreate && !artworkEditingId}}" bindtap="onToggleArtworkBatchMode">{{artworkBatchMode ? '单幅录入' : '批量导入'}}</button>
+    <view class="fold-section" wx:if="{{adminPermissions.artworkCreate || artworkEditingId}}">
+      <view class="fold-header" bindtap="toggleFold" data-fold-key="artworkCreate">
+        <view class="fold-header-inner">
+          <text class="fold-title">{{artworkEditingId ? '编辑绘画作品' : (artworkBatchMode ? '批量导入绘画' : '录入绘画作品')}}</text>
+          <button class="mode-switch-btn" wx:if="{{adminPermissions.artworkCreate && !artworkEditingId}}" bindtap="onToggleArtworkBatchMode" catchtap="onToggleArtworkBatchMode">{{artworkBatchMode ? '单幅录入' : '批量导入'}}</button>
+        </view>
+        <text class="fold-arrow">{{foldedSections.artworkCreate ? '▸' : '▾'}}</text>
       </view>
+      <view class="fold-body" wx:if="{{!foldedSections.artworkCreate}}">
+    <view id="artwork-editor" class="artwork-entry-card">
 
       <block wx:if="{{!artworkBatchMode}}">
       <view class="artwork-form-layout">
@@ -282,21 +469,114 @@
         <button class="save-btn batch-save-btn" bindtap="onSaveArtworkBatch" disabled="{{artworkBatchSaving}}">{{artworkBatchSaving ? '批量导入中...' : '批量保存并发布'}}</button>
       </block>
     </view>
+      </view>
+    </view>
 
+    <view class="fold-section">
+      <view class="fold-header" bindtap="toggleFold" data-fold-key="artworkColumnList">
+        <view class="fold-header-inner">
+          <text class="fold-title">绘画专栏</text>
+          <text class="fold-count">{{artworkColumns.length}}</text>
+        </view>
+        <text class="fold-arrow">{{foldedSections.artworkColumnList ? '▸' : '▾'}}</text>
+      </view>
+      <!-- 专栏列表 -->
+      <view class="fold-body" wx:if="{{!foldedSections.artworkColumnList && !artworkColumnDetailMode}}">
     <view class="comment-section">
-      <view class="section-title">绘画专栏 ({{artworkColumns.length}})</view>
-      <view class="artwork-admin-item" wx:for="{{artworkColumns}}" wx:key="_id">
+      <view class="artwork-admin-item" wx:for="{{artworkColumns}}" wx:key="_id" bindtap="enterArtworkColumnDetail" data-id="{{item._id}}">
         <image class="artwork-admin-thumb" src="{{item.imageFileID || item.imageUrl}}" mode="aspectFill"></image>
         <view class="admin-poem-info">
           <view class="admin-poem-title">{{item.name}}</view>
           <view class="admin-poem-meta">{{item.artworkCount || 0}} 件作品</view>
         </view>
-        <text class="action-btn delete" wx:if="{{adminPermissions.columnManage}}" data-id="{{item._id}}" bindtap="onDeleteColumn">删除</text>
+        <view class="admin-poem-actions">
+          <text class="action-btn edit" wx:if="{{adminPermissions.columnManage}}" data-id="{{item._id}}" bindtap="onEditArtworkColumn" catchtap>编辑</text>
+          <text class="action-btn delete" wx:if="{{adminPermissions.columnManage}}" data-id="{{item._id}}" bindtap="onDeleteColumn" catchtap>删除</text>
+        </view>
+      </view>
+      <view class="empty-tip" wx:if="{{artworkColumns.length === 0}}">暂无绘画专栏</view>
+    </view>
+      </view>
+
+      <!-- 绘画专栏详情 -->
+      <view class="fold-body" wx:if="{{!foldedSections.artworkColumnList && artworkColumnDetailMode}}">
+        <view class="comment-section">
+          <view class="section-heading-row">
+            <view class="section-title" style="max-width: 60%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;">{{artworkColumnDetail.name}} · {{artworkColumnArtworks.length}} 件作品</view>
+            <text class="action-btn edit" bindtap="exitArtworkColumnDetail">返回专栏列表</text>
+          </view>
+
+          <!-- 添加绘画 -->
+          <view class="poem-tools" style="margin-bottom: 16rpx;">
+            <input class="poem-search-input" placeholder="搜索作品名称或作者添加到本专栏" value="{{artworkSearchAddableKeyword}}" bindinput="onSearchAddableArtworks" />
+            <view class="addable-poem-list" wx:if="{{artworkSearchAddableKeyword && artworkAddableArtworks.length > 0}}">
+              <view class="batch-artwork-item" wx:for="{{artworkAddableArtworks}}" wx:key="_id">
+                <view class="admin-poem-info">
+                  <view class="admin-poem-title" style="font-size: 24rpx;">{{item.title}} · {{item.author}}</view>
+                </view>
+                <text class="action-btn status" data-id="{{item._id}}" bindtap="onAddArtworkToColumn">添加</text>
+              </view>
+            </view>
+            <view class="empty-tip" wx:if="{{artworkSearchAddableKeyword && artworkAddableArtworks.length === 0}}" style="padding: 20rpx 0;">没有找到可添加的作品</view>
+          </view>
+
+          <!-- 专栏内作品列表 -->
+          <view wx:if="{{artworkColumnArtworksLoading}}" class="empty-tip" style="padding: 30rpx 0;">加载中...</view>
+          <view wx:elif="{{artworkColumnArtworks.length === 0}}" class="empty-tip" style="padding: 30rpx 0;">该专栏暂无作品</view>
+          <view wx:else>
+            <view class="artwork-admin-item" wx:for="{{artworkColumnArtworks}}" wx:key="_id">
+              <image class="artwork-admin-thumb" src="{{item.imageFileID || item.imageUrl}}" mode="aspectFill"></image>
+              <view class="admin-poem-info" bindtap="onEditArtwork" catchtap data-id="{{item._id}}">
+                <view class="admin-poem-title" style="font-size: 25rpx;">{{item.title}}</view>
+                <view class="admin-poem-meta" style="font-size: 22rpx;">{{item.author}} · ❤{{item.likes || 0}} · 👁{{item.views || 0}}</view>
+              </view>
+              <view class="admin-poem-actions">
+                <text class="action-btn toggle" data-id="{{item._id}}" bindtap="onRemoveArtworkFromColumn">移出</text>
+                <text class="action-btn delete" data-id="{{item._id}}" bindtap="onDeleteArtworkFromColumn">删除</text>
+              </view>
+            </view>
+          </view>
+        </view>
       </view>
     </view>
 
+    <!-- 绘画专栏编辑弹窗 -->
+    <view class="editor-overlay" wx:if="{{showArtworkColumnEditor}}" bindtap="cancelArtworkColumnEdit"></view>
+    <view class="editor-panel" wx:if="{{showArtworkColumnEditor}}">
+      <scroll-view scroll-y class="editor-scroll">
+        <view class="editor-title">编辑绘画专栏</view>
+        <view class="artwork-form-layout">
+          <view class="artwork-upload-box" bindtap="onArtworkColumnEditImageUpload">
+            <image wx:if="{{artworkColumnEditForm.imageFileID}}" src="{{artworkColumnEditForm.imageFileID}}" mode="aspectFill" class="artwork-upload-preview"></image>
+            <view wx:else class="artwork-upload-empty">
+              <text class="upload-main">{{artworkColumnEditUploading ? '上传中...' : '更换封面'}}</text>
+              <text class="upload-sub">专栏封面（可选）</text>
+            </view>
+          </view>
+          <view class="artwork-form-fields">
+            <view class="form-group">
+              <text class="form-label">专栏名称 *</text>
+              <input class="form-input" placeholder="输入专栏名称" value="{{artworkColumnEditForm.name}}" data-field="name" bindinput="onArtworkColumnEditFormChange" />
+            </view>
+            <view class="editor-actions">
+              <button class="cancel-btn" bindtap="cancelArtworkColumnEdit">取消</button>
+              <button class="save-btn" bindtap="onUpdateArtworkColumn">{{artworkColumnEditSaving ? '保存中...' : '保存修改'}}</button>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+
+    <view class="fold-section">
+      <view class="fold-header" bindtap="toggleFold" data-fold-key="artworkList">
+        <view class="fold-header-inner">
+          <text class="fold-title">绘画作品</text>
+          <text class="fold-count">{{filteredArtworks.length}}/{{artworks.length}}</text>
+        </view>
+        <text class="fold-arrow">{{foldedSections.artworkList ? '▸' : '▾'}}</text>
+      </view>
+      <view class="fold-body" wx:if="{{!foldedSections.artworkList}}">
     <view class="comment-section">
-      <view class="section-title">绘画作品 ({{filteredArtworks.length}}/{{artworks.length}})</view>
       <input class="poem-search-input artwork-search-input" placeholder="搜索作品名称或作者" value="{{artworkSearchKeyword}}" bindinput="onArtworkSearchInput" />
       <view class="artwork-admin-item" wx:for="{{filteredArtworks}}" wx:key="_id">
         <image class="artwork-admin-thumb" src="{{item.imageFileID || item.imageUrl}}" mode="aspectFill"></image>
@@ -317,6 +597,8 @@
       <view class="empty-tip" wx:if="{{filteredArtworks.length === 0 && !artworkLoading}}">没有匹配的绘画作品</view>
       <view class="empty-tip" wx:if="{{artworkLoading}}">绘画作品加载中...</view>
     </view>
+      </view>
+    </view>
   </scroll-view>
 
   <!-- Tab 3: 数据统计 -->
@@ -327,12 +609,22 @@
       <view class="stats-card"><text class="stats-number">{{stats.totalViews || 0}}</text><text class="stats-label">总浏览</text></view>
       <view class="stats-card {{adminPermissions.imageReview ? 'stats-card-action' : ''}}" bindtap="jumpToImageAudit"><text class="stats-number">{{stats.pendingImages || 0}}</text><text class="stats-label">待审图片</text></view>
     </view>
-    <view class="stats-danger-panel" wx:if="{{adminPermissions.statsReset}}">
+    <view class="fold-section" wx:if="{{adminPermissions.statsReset}}">
+      <view class="fold-header" bindtap="toggleFold" data-fold-key="statsCleanup">
+        <view class="fold-header-inner">
+          <text class="fold-title">测试数据清理</text>
+        </view>
+        <text class="fold-arrow">{{foldedSections.statsCleanup ? '▸' : '▾'}}</text>
+      </view>
+      <view class="fold-body" wx:if="{{!foldedSections.statsCleanup}}">
+    <view class="stats-danger-panel">
       <view class="stats-danger-copy">
-        <text class="stats-danger-title">测试数据清理</text>
+        <text class="stats-danger-title">清空测试统计</text>
         <text class="stats-danger-desc">清零浏览量、诗歌点赞和朗读点赞，不删除作品内容。</text>
       </view>
       <button class="stats-danger-btn" bindtap="onResetEngagementStats">清空测试统计</button>
+    </view>
+      </view>
     </view>
   </scroll-view>
 
@@ -342,8 +634,16 @@
       <button class="btn-primary" bindtap="onNewAdmin">＋ 添加管理员</button>
     </view>
 
-    <view class="permission-review-section" wx:if="{{adminRole === 'super_admin'}}">
-      <view class="section-title">待审批权限申请 ({{permissionRequests.length}})</view>
+    <view class="fold-section" wx:if="{{adminRole === 'super_admin'}}">
+      <view class="fold-header" bindtap="toggleFold" data-fold-key="permissionRequests">
+        <view class="fold-header-inner">
+          <text class="fold-title">待审批权限申请</text>
+          <text class="fold-count">{{permissionRequests.length}}</text>
+        </view>
+        <text class="fold-arrow">{{foldedSections.permissionRequests ? '▸' : '▾'}}</text>
+      </view>
+      <view class="fold-body" wx:if="{{!foldedSections.permissionRequests}}">
+    <view class="permission-review-section">
       <view class="permission-review-item" wx:for="{{permissionRequests}}" wx:key="_id">
         <view class="admin-poem-info">
           <view class="admin-poem-title">{{item.adminName}} · {{item.permissionLabel}}</view>
@@ -357,7 +657,18 @@
       </view>
       <view class="empty-tip" wx:if="{{permissionRequests.length === 0}}">暂无待审批申请</view>
     </view>
+      </view>
+    </view>
 
+    <view class="fold-section">
+      <view class="fold-header" bindtap="toggleFold" data-fold-key="adminList">
+        <view class="fold-header-inner">
+          <text class="fold-title">管理员列表</text>
+          <text class="fold-count">{{admins.length}}</text>
+        </view>
+        <text class="fold-arrow">{{foldedSections.adminList ? '▸' : '▾'}}</text>
+      </view>
+      <view class="fold-body" wx:if="{{!foldedSections.adminList}}">
     <view class="admin-list">
       <view class="admin-poem-item" wx:for="{{admins}}" wx:key="_id">
         <view class="admin-poem-info">
@@ -371,6 +682,8 @@
           <text class="action-btn edit" data-id="{{item._id}}" bindtap="onEditAdmin" wx:if="{{(item.role !== 'super_admin' && (adminRole === 'super_admin' || !item.permissions.manageAdmins)) || (item.role === 'super_admin' && adminRole === 'super_admin' && item._id === adminId)}}">编辑</text>
           <text class="action-btn delete" data-id="{{item._id}}" bindtap="onDeleteAdmin" wx:if="{{item.role !== 'super_admin' && (adminRole === 'super_admin' || !item.permissions.manageAdmins)}}">删除</text>
         </view>
+      </view>
+    </view>
       </view>
     </view>
 

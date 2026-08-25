@@ -2,7 +2,7 @@
 <view class="page-wrap">
   <view class="filter-bar">
     <view class="search-box">
-      <input class="search-input" placeholder="搜索作品题目或作者" value="{{keyword}}" bindinput="onSearchInput" bindconfirm="onSearch" confirm-type="search" />
+      <input class="search-input" placeholder="搜索作者或关键词" value="{{keyword}}" bindinput="onSearchInput" bindconfirm="onSearch" confirm-type="search" />
       <text class="search-action" wx:if="{{keyword}}" bindtap="onClearSearch">清除</text>
       <text class="search-action primary" wx:else bindtap="onSearch">搜索</text>
     </view>
@@ -29,6 +29,20 @@
     <view class="loading-spinner" wx:if="{{loading}}"></view>
 
     <block wx:if="{{!loading && !selectedColumnId && !keyword}}">
+      <view class="dashboard-section">
+        <view class="dashboard-heading"><text>山谷回音</text></view>
+        <view class="podium">
+          <view class="podium-item silver" wx:if="{{topArtworks.length > 1}}" data-id="{{topArtworks[1]._id}}" bindtap="openDashboardArtwork"><view class="podium-rank-badge">2</view><view class="podium-title">{{topArtworks[1].title || topArtworks[1].theme || '绘画作品'}}</view><view class="podium-author">{{topArtworks[1].author}}</view><view class="podium-likes">❤ {{topArtworks[1].likes || 0}}</view><view class="podium-bar bar-silver"></view></view><view class="podium-item silver" wx:else><view class="podium-bar bar-silver"></view></view>
+          <view class="podium-item gold" wx:if="{{topArtworks.length > 0}}" data-id="{{topArtworks[0]._id}}" bindtap="openDashboardArtwork"><view class="podium-rank-badge">1</view><view class="podium-title">{{topArtworks[0].title || topArtworks[0].theme || '绘画作品'}}</view><view class="podium-author">{{topArtworks[0].author}}</view><view class="podium-likes">❤ {{topArtworks[0].likes || 0}}</view><view class="podium-bar bar-gold"></view></view><view class="podium-item gold" wx:else><view class="podium-bar bar-gold"></view></view>
+          <view class="podium-item bronze" wx:if="{{topArtworks.length > 2}}" data-id="{{topArtworks[2]._id}}" bindtap="openDashboardArtwork"><view class="podium-rank-badge">3</view><view class="podium-title">{{topArtworks[2].title || topArtworks[2].theme || '绘画作品'}}</view><view class="podium-author">{{topArtworks[2].author}}</view><view class="podium-likes">❤ {{topArtworks[2].likes || 0}}</view><view class="podium-bar bar-bronze"></view></view><view class="podium-item bronze" wx:else><view class="podium-bar bar-bronze"></view></view>
+        </view>
+      </view>
+      <view class="dashboard-section">
+        <view class="dashboard-heading"><text>四季复调</text></view>
+        <view class="theme-grid"><view class="theme-item" wx:for="{{themes}}" wx:key="*this" data-theme="{{item}}" bindtap="filterDashboardTheme">{{item}}</view></view>
+      </view>
+      <view class="dashboard-section">
+        <view class="dashboard-heading"><text>绘画专栏</text></view>
       <view class="column-grid">
         <view class="column-card" wx:for="{{columns}}" wx:key="_id" data-id="{{item._id}}" data-name="{{item.name}}" bindtap="enterColumn">
           <image wx:if="{{item.imageFileID || item.imageUrl}}" src="{{item.imageFileID || item.imageUrl}}" mode="aspectFill" class="column-cover"></image>
@@ -41,6 +55,12 @@
       </view>
       <view class="empty-tip" wx:if="{{columns.length === 0}}">
         <text>暂无绘画专栏</text>
+      </view>
+      </view>
+      <view class="dashboard-section">
+        <view class="dashboard-heading"><text>枝头新芽</text></view>
+        <artwork-card wx:for="{{latestArtworks}}" wx:key="_id" artwork="{{item}}"></artwork-card>
+        <view class="dashboard-empty" wx:if="{{latestArtworks.length === 0}}">暂无新画</view>
       </view>
     </block>
 

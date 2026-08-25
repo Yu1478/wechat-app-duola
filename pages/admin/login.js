@@ -3,6 +3,7 @@ Page({
   data: {
     username: '',
     password: '',
+    passwordFocus: false,
     loading: false
   },
   onUsernameInput(e) {
@@ -10,6 +11,17 @@ Page({
   },
   onPasswordInput(e) {
     this.setData({ password: e.detail.value })
+  },
+  focusPassword() {
+    if (!this.data.passwordFocus) {
+      this.setData({ passwordFocus: true })
+    }
+  },
+  onPasswordFocus() {
+    this.setData({ passwordFocus: true })
+  },
+  onPasswordBlur() {
+    this.setData({ passwordFocus: false })
   },
   onLogin() {
     const username = this.data.username.trim()

@@ -2,6 +2,10 @@ node_modules/
 cloudfunctions/*/node_modules/
 cloudfunctions/*/package-lock.json
 *.jsonl
-scripts/poems-full.json
-scripts/import-to-cloud.js
-scripts/database_export-*.json
+
+# Local-only deployment data, administrator credentials, and database exports.
+scripts/
+project.private.config.json
+
+# Personal practice summaries may contain a student ID or phone number.
+个人总结-*.docx

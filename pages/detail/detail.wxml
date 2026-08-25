@@ -50,7 +50,7 @@
           <text>👁 {{poem.views || 0}}</text>
         </view>
         <view class="read-btn {{isRecording ? 'recording' : ''}}" bindtap="toggleRecording">
-          <text>{{isRecording ? '⏹ 停止录音' : '🎤 朗读这首诗'}}</text>
+          <text>{{isRecording ? '⏹ 停止念读' : '念给树听：点击朗读这首诗'}}</text>
         </view>
       </view>
 
@@ -131,11 +131,11 @@
 
       <button class="share-inline-btn" open-type="share">📤 分享这首诗</button>
 
-      <!-- 背景图上传 -->
+      <!-- 迎诗入画 -->
       <view class="bg-upload-area" bindtap="uploadBgImage">
         <view class="bg-upload-hint">
-          <text>{{bgUploading ? '图片提交中...' : (displayBgImage ? '推荐新的背景图' : '推荐背景图')}}</text>
-          <text class="bg-upload-sub">{{imageSubmissionNotice || '给老师提交一张适合这首诗的图片'}}</text>
+          <text>{{bgUploading ? '图片提交中...' : '迎诗入画：点击为这首诗配上插图'}}</text>
+          <text class="bg-upload-sub">{{imageSubmissionNotice || '给老师提交一张适合这首诗的插图'}}</text>
         </view>
       </view>
     </view>

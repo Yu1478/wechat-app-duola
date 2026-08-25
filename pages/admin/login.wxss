@@ -41,9 +41,12 @@ page {
 }
 
 .password-input {
+  box-sizing: border-box;
+  height: 92rpx;
+  line-height: 92rpx;
   background: #F9F9F0;
   border-radius: 16rpx;
-  padding: 24rpx 30rpx;
+  padding: 0 30rpx;
   font-size: 28rpx;
   border: 2rpx solid rgba(0,0,0,0.06);
   margin-bottom: 30rpx;

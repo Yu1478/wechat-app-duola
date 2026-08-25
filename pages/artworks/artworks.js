@@ -7,6 +7,9 @@ Page({
   data: {
     columns: [],
     artworks: [],
+    topArtworks: [],
+    latestArtworks: [],
+    themes: ['自然', '家乡', '校园', '人物', '想象', '节日', '其他'],
     loading: true,
     loadingMore: false,
     hasMore: true,
@@ -24,6 +27,7 @@ Page({
       this.loadArtworks(true)
     } else {
       this.loadColumns()
+      this.loadDashboard()
     }
   },
   onShow() {
@@ -43,6 +47,12 @@ Page({
   },
   onSearchFromHome(keyword) {
     this.setData({ keyword, selectedColumnId: '', selectedColumnName: '' })
+    this.loadArtworks(true)
+  },
+  onFilterFromHome(theme) {
+    this.setData({ keyword: theme, selectedColumnId: '', selectedColumnName: '' })
+    pageNum = 1
+    this.setData({ hasMore: true })
     this.loadArtworks(true)
   },
   onPullDownRefresh() {
@@ -71,6 +81,25 @@ Page({
       this.setData({ loading: false })
       if (callback) callback()
     })
+  },
+  loadDashboard() {
+    const call = wx.cloud ? wx.cloud.callFunction : callLocal
+    Promise.all([
+      call({ name: 'getArtworks', data: { action: 'hot', limit: 3 } }),
+      call({ name: 'getArtworks', data: { action: 'latest', limit: 5 } })
+    ]).then(([hotRes, latestRes]) => {
+      this.setData({
+        topArtworks: ((hotRes.result && hotRes.result.data) || []).filter(item => Number(item.likes || 0) > 0),
+        latestArtworks: (latestRes.result && latestRes.result.data) || []
+      })
+    }).catch(() => {})
+  },
+  openDashboardArtwork(e) {
+    const id = e.currentTarget.dataset.id
+    if (id) wx.navigateTo({ url: `/pages/artwork-detail/artwork-detail?id=${id}` })
+  },
+  filterDashboardTheme(e) {
+    this.onFilterFromHome(e.currentTarget.dataset.theme)
   },
   loadArtworks(refresh, callback) {
     if (refresh) pageNum = 1

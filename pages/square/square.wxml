@@ -34,7 +34,20 @@
 
     <!-- 专栏网格 -->
     <block wx:if="{{!loading && !selectedColumnId && !keyword && likedIds.length === 0}}">
-      <!-- 全部诗歌入口 -->
+      <view class="dashboard-section">
+        <view class="dashboard-heading"><text>山谷回音</text></view>
+        <view class="podium">
+          <view class="podium-item silver" wx:if="{{topPoems.length > 1}}" data-id="{{topPoems[1]._id}}" bindtap="openDashboardPoem"><view class="podium-rank-badge">2</view><view class="podium-title">{{topPoems[1].title}}</view><view class="podium-author">{{topPoems[1].author}}</view><view class="podium-likes">❤ {{topPoems[1].likes || 0}}</view><view class="podium-bar bar-silver"></view></view><view class="podium-item silver" wx:else><view class="podium-bar bar-silver"></view></view>
+          <view class="podium-item gold" wx:if="{{topPoems.length > 0}}" data-id="{{topPoems[0]._id}}" bindtap="openDashboardPoem"><view class="podium-rank-badge">1</view><view class="podium-title">{{topPoems[0].title}}</view><view class="podium-author">{{topPoems[0].author}}</view><view class="podium-likes">❤ {{topPoems[0].likes || 0}}</view><view class="podium-bar bar-gold"></view></view><view class="podium-item gold" wx:else><view class="podium-bar bar-gold"></view></view>
+          <view class="podium-item bronze" wx:if="{{topPoems.length > 2}}" data-id="{{topPoems[2]._id}}" bindtap="openDashboardPoem"><view class="podium-rank-badge">3</view><view class="podium-title">{{topPoems[2].title}}</view><view class="podium-author">{{topPoems[2].author}}</view><view class="podium-likes">❤ {{topPoems[2].likes || 0}}</view><view class="podium-bar bar-bronze"></view></view><view class="podium-item bronze" wx:else><view class="podium-bar bar-bronze"></view></view>
+        </view>
+      </view>
+      <view class="dashboard-section">
+        <view class="dashboard-heading"><text>四季复调</text></view>
+        <view class="theme-grid"><view class="theme-item" wx:for="{{themes}}" wx:key="*this" data-theme="{{item}}" bindtap="filterDashboardTheme">{{item}}</view></view>
+      </view>
+      <view class="dashboard-section">
+        <view class="dashboard-heading"><text>诗歌专栏</text></view>
       <view class="column-grid">
         <view class="column-card column-card-all" bindtap="showAllPoems">
           <view class="column-cover column-placeholder column-placeholder-all">📖</view>
@@ -55,6 +68,12 @@
       <view class="empty-tip" wx:if="{{columns.length === 0}}">
         <text>暂无诗歌专栏</text>
         <button class="empty-action-btn" bindtap="loadColumns">重新加载</button>
+      </view>
+      </view>
+      <view class="dashboard-section">
+        <view class="dashboard-heading"><text>枝头新芽</text></view>
+        <poem-card wx:for="{{latestPoems}}" wx:key="_id" poem="{{item}}"></poem-card>
+        <view class="dashboard-empty" wx:if="{{latestPoems.length === 0}}">暂无新诗</view>
       </view>
     </block>
 
