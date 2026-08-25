@@ -26,7 +26,7 @@
 1. 微信开发者工具导入项目
 2. 开通云开发环境
 3. 部署云函数（右键 cloudfunctions 下各文件夹 → 上传并部署）
-4. 导入 CSV 数据（scripts/ 下的 poems-full.csv、admins-import.csv、categories-import.csv）
+4. 使用本地私有 CSV 数据，通过云开发控制台完成内容和管理员账户导入（导入文件不纳入版本控制）
 5. 预览
 
 ## 云函数
