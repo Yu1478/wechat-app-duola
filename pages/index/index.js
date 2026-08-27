@@ -6,6 +6,11 @@ Page({
     searchKeyword: '',
     topPoems: [],
     topArtworks: [],
+    letters: [],
+    lettersLoading: true,
+    showLetterEditor: false,
+    letterSubmitting: false,
+    letterForm: { title: '', author: '', content: '' },
     latestPoems: [],
     latestArtworks: [],
     artworkColumns: [],
@@ -19,16 +24,13 @@ Page({
     searchFocus: false
   },
   onLoad() {
-    this.loadTopPoems()
-    this.loadTopArtworks()
     this.loadLatestPoems()
     this.loadLatestArtworks()
     this.loadArtworkColumns()
     this.loadPoemColumns()
+    this.loadLetters()
   },
   onShow() {
-    this.loadTopPoems()
-    this.loadTopArtworks()
     if (this.data.latestPoems.length > 0) {
       this.loadLatestPoems()
     }
@@ -37,6 +39,15 @@ Page({
     }
     this.loadArtworkColumns()
     this.loadPoemColumns()
+    this.loadLetters()
+  },
+
+  loadLetters() {
+    const call = wx.cloud ? wx.cloud.callFunction : callLocal
+    call({ name: 'manageLetter', data: { action: 'listApproved' } }).then(res => {
+      const result = res.result || {}
+      this.setData({ letters: result.success === false ? [] : (result.data || []).slice(0, 3), lettersLoading: false })
+    }).catch(() => this.setData({ letters: [], lettersLoading: false }))
   },
   loadTopPoems() {
     const call = wx.cloud ? wx.cloud.callFunction : callLocal
@@ -160,6 +171,53 @@ Page({
   switchRankScope(e) {
     const scope = e.currentTarget.dataset.scope
     if (scope) this.setData({ rankScope: scope })
+  },
+  openLetterEditor() {
+    this.setData({ showLetterEditor: true, letterForm: { title: '', author: '', content: '' } })
+  },
+  closeLetterEditor() {
+    if (!this.data.letterSubmitting) this.setData({ showLetterEditor: false })
+  },
+  onLetterFormInput(e) {
+    const field = e.currentTarget.dataset.field
+    this.setData({ [`letterForm.${field}`]: e.detail.value })
+  },
+  submitLetter() {
+    if (this.data.letterSubmitting) return
+    const form = {
+      title: String(this.data.letterForm.title || '').trim(),
+      author: String(this.data.letterForm.author || '').trim(),
+      content: String(this.data.letterForm.content || '').trim()
+    }
+    if (!form.title || !form.author || !form.content) {
+      wx.showToast({ title: '请填写完整再投递', icon: 'none' })
+      return
+    }
+    if (form.title.length > 40 || form.author.length > 20 || form.content.length > 2000) {
+      wx.showToast({ title: '内容超出字数限制', icon: 'none' })
+      return
+    }
+    const call = wx.cloud ? wx.cloud.callFunction : callLocal
+    this.setData({ letterSubmitting: true })
+    call({ name: 'manageLetter', data: { action: 'submit', ...form } }).then(res => {
+      const result = res.result || {}
+      if (!result.success) {
+        wx.showToast({ title: result.message || '投递失败', icon: 'none' })
+        return
+      }
+      this.setData({ showLetterEditor: false, letterForm: { title: '', author: '', content: '' } })
+      wx.showModal({
+        title: '投稿已收到',
+        content: '管理员审核通过后，这封来信会出现在首页和“远方来信”中。',
+        showCancel: false,
+        confirmText: '好的',
+        confirmColor: '#2D5016'
+      })
+    }).catch(() => wx.showToast({ title: '投递失败，请稍后重试', icon: 'none' }))
+      .finally(() => this.setData({ letterSubmitting: false }))
+  },
+  goLetters() {
+    wx.navigateTo({ url: '/pages/letters/letters' })
   },
   onPoemTap(e) {
     const id = e.currentTarget.dataset.id

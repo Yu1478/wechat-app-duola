@@ -45,6 +45,18 @@ const artworks = [
 
 const recordings = []
 
+const letters = [
+  {
+    _id: 'letter-demo-1',
+    title: '写给未来的自己',
+    author: '朵腊小诗人',
+    content: '愿你长大以后，依然记得山风吹过树叶的声音，也记得今天认真写下的每一句话。',
+    status: 'approved',
+    createTime: '2026-08-01 09:00',
+    approvedAt: '2026-08-01 10:00'
+  }
+]
+
 // 相关性评分
 function relevanceScore(text, keyword) {
   if (!text || !keyword) return 0
@@ -228,6 +240,40 @@ function callLocal(name, data) {
         } else {
           resolve({ result: { success: false } })
         }
+      } else if (name === 'manageLetter') {
+        if (data.action === 'listApproved') {
+          resolve({ result: { success: true, data: letters.filter(item => item.status === 'approved') } })
+        } else if (data.action === 'submit') {
+          const title = String(data.title || '').trim()
+          const author = String(data.author || '').trim()
+          const content = String(data.content || '').trim()
+          if (!title || !author || !content) {
+            resolve({ result: { success: false, message: '请填写完整再提交' } })
+            return
+          }
+          const record = {
+            _id: `letter_${Date.now()}`,
+            title, author, content,
+            status: 'pending',
+            createTime: formatTime(),
+            updateTime: formatTime()
+          }
+          letters.unshift(record)
+          resolve({ result: { success: true, data: record } })
+        } else if (data.action === 'listPending') {
+          resolve({ result: { success: true, data: letters.filter(item => item.status === 'pending') } })
+        } else if (data.action === 'review' && data.letterId) {
+          const item = letters.find(letter => letter._id === data.letterId)
+          if (!item) {
+            resolve({ result: { success: false, message: '来信不存在' } })
+            return
+          }
+          item.status = data.decision === 'approve' ? 'approved' : 'rejected'
+          item.approvedAt = item.status === 'approved' ? formatTime() : ''
+          resolve({ result: { success: true } })
+        } else {
+          resolve({ result: { success: false, message: '未知来信操作' } })
+        }
       } else {
         resolve({ result: { success: true } })
       }
@@ -235,4 +281,4 @@ function callLocal(name, data) {
   })
 }
 
-module.exports = { poems, artworkColumns, artworks, comments, recordings, callLocal }
+module.exports = { poems, artworkColumns, artworks, comments, recordings, letters, callLocal }

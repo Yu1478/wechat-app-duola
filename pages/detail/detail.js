@@ -32,6 +32,7 @@ Page({
     bgImageMaskStyle: 'opacity: 0.55;',
     bgUploading: false,
     imageSubmissionNotice: '',
+    shareOpenType: '',
     seenEngagementResetAt: 0
   },
   recorderManager: null,
@@ -711,17 +712,47 @@ Page({
     wx.showToast({ title: '在底部输入框写评论', icon: 'none' })
   },
 
+  chooseShareTarget() {
+    if (this.data.shareOpenType === 'share') {
+      this.setData({ shareOpenType: '' })
+      return
+    }
+    wx.showActionSheet({
+      itemList: ['分享给微信好友', '分享到朋友圈'],
+      success: (res) => {
+        if (res.tapIndex === 0) {
+          this.setData({ shareOpenType: 'share' })
+          wx.showToast({ title: '请再次点击按钮分享给好友', icon: 'none' })
+          return
+        }
+        this.enableShareMenus()
+        wx.showModal({
+          title: '分享到朋友圈',
+          content: '请点击右上角菜单，选择“分享到朋友圈”。',
+          showCancel: false,
+          confirmText: '知道了',
+          confirmColor: '#2D5016'
+        })
+      }
+    })
+  },
+
   onShareAppMessage() {
     const poem = this.data.poem
     if (!poem) return {}
-    return { title: `${poem.title} - ${poem.author}`, path: `/pages/detail/detail?id=${poem._id}` }
+    return {
+      title: `《${poem.title}》- ${poem.author}`,
+      path: `/pages/detail/detail?id=${encodeURIComponent(poem._id)}`,
+      imageUrl: '/images/poetry-entry.jpg'
+    }
   },
   onShareTimeline() {
     const poem = this.data.poem
     if (!poem) return {}
     return {
-      title: `${poem.title} - ${poem.author}`,
-      query: `id=${encodeURIComponent(poem._id)}`
+      title: `《${poem.title}》- ${poem.author}`,
+      query: `id=${encodeURIComponent(poem._id)}`,
+      imageUrl: '/images/poetry-entry.jpg'
     }
   }
 })

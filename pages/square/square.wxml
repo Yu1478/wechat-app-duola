@@ -1,5 +1,8 @@
-<navigation-bar title="诗歌海滩" back="{{false}}" color="#2D5016" background="#FFF8E7"></navigation-bar>
+<navigation-bar back="{{false}}" color="#2D5016" background="#FFF8E7"></navigation-bar>
 <view class="page-wrap">
+  <view class="hero-section poetry-hero">
+    <image class="hero-image" src="/images/poetry-entry.jpg" mode="widthFix"></image>
+  </view>
   <view class="filter-bar">
     <view class="search-box">
       <input class="search-input" placeholder="搜索诗歌标题或作者" value="{{keyword}}" bindinput="onSearchInput" bindconfirm="onSearch" confirm-type="search" />
@@ -29,7 +32,7 @@
     </view>
   </view>
 
-  <scroll-view class="poem-list" scroll-y enhanced show-scrollbar="{{false}}" bindscrolltolower="onReachBottom">
+  <view class="poem-list">
     <view class="loading-spinner" wx:if="{{loading}}"></view>
 
     <!-- 专栏网格 -->
@@ -97,5 +100,5 @@
       <text>🌊 没有找到匹配的诗歌</text>
       <button class="empty-action-btn" bindtap="resetFilters">查看全部专栏</button>
     </view>
-  </scroll-view>
+  </view>
 </view>

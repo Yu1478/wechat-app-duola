@@ -56,6 +56,7 @@ Page({
       artworkList: false,
       statsCleanup: true,
       permissionRequests: true,
+      letterReview: false,
       adminList: false
     },
     // 诗歌管理
@@ -95,6 +96,9 @@ Page({
     openMorePoemId: '',
     form: { title: '', author: '', grade: '四年级', age: '', teacher: '', theme: '自然', content: '', imageUrl: '', recommended: false, status: 'published' },
     pendingImages: [],
+    pendingLetters: [],
+    lettersLoading: false,
+    letterReviewingId: '',
     publishingImageId: '',
     lastPublishedBg: null,
     imagesLoading: true,
@@ -223,6 +227,7 @@ Page({
       this.loadAdmins()
       if (this.data.adminRole === 'super_admin') this.loadPermissionRequests()
     }
+    if (idx === 5) this.loadPendingLetters()
   },
 
   toggleFold(e) {
@@ -864,6 +869,48 @@ Page({
           console.error('删除待审背景失败:', err)
           wx.showToast({ title: this.friendlyError(err, '删除失败'), icon: 'none' })
         })
+      }
+    })
+  },
+
+  loadPendingLetters() {
+    this.setData({ lettersLoading: true })
+    this.callAdmin('manageLetter', { action: 'listPending' }).then(res => {
+      const result = res.result || {}
+      if (result.success) {
+        this.setData({ pendingLetters: result.data || [] })
+      } else {
+        wx.showToast({ title: this.friendlyError(result, '读取待审来信失败'), icon: 'none' })
+      }
+    }).catch(err => {
+      wx.showToast({ title: this.friendlyError(err, '读取待审来信失败'), icon: 'none' })
+    }).finally(() => this.setData({ lettersLoading: false }))
+  },
+
+  onReviewLetter(e) {
+    const letterId = e.currentTarget.dataset.id
+    const decision = e.currentTarget.dataset.decision
+    const item = this.data.pendingLetters.find(letter => letter._id === letterId)
+    if (!item || !decision) return
+    const isApprove = decision === 'approve'
+    wx.showModal({
+      title: isApprove ? '公开这封来信' : '退回这封来信',
+      content: isApprove ? `确认通过《${item.title}》并公开展示吗？` : `确认退回《${item.title}》吗？`,
+      confirmText: isApprove ? '通过并公开' : '确认退回',
+      confirmColor: isApprove ? '#2D5016' : '#B65C3A',
+      success: modal => {
+        if (!modal.confirm || this.data.letterReviewingId) return
+        this.setData({ letterReviewingId: letterId })
+        this.callAdmin('manageLetter', { action: 'review', letterId, decision }).then(res => {
+          const result = res.result || {}
+          if (result.success) {
+            wx.showToast({ title: isApprove ? '已公开' : '已退回', icon: 'success' })
+            this.loadPendingLetters()
+          } else {
+            wx.showToast({ title: this.friendlyError(result, '审核失败'), icon: 'none' })
+          }
+        }).catch(err => wx.showToast({ title: this.friendlyError(err, '审核失败'), icon: 'none' }))
+          .finally(() => this.setData({ letterReviewingId: '' }))
       }
     })
   },

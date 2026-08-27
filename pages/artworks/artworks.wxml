@@ -1,5 +1,8 @@
-<navigation-bar title="绘画花园" back="{{false}}" color="#2D5016" background="#FFF8E7"></navigation-bar>
+<navigation-bar back="{{false}}" color="#2D5016" background="#FFF1BF"></navigation-bar>
 <view class="page-wrap">
+  <view class="hero-section artwork-hero">
+    <image class="hero-image" src="/images/artwork-entry.jpg" mode="widthFix"></image>
+  </view>
   <view class="filter-bar">
     <view class="search-box">
       <input class="search-input" placeholder="搜索作者或关键词" value="{{keyword}}" bindinput="onSearchInput" bindconfirm="onSearch" confirm-type="search" />
@@ -25,7 +28,7 @@
     </view>
   </view>
 
-  <scroll-view class="artwork-list" scroll-y enhanced show-scrollbar="{{false}}" bindscrolltolower="onReachBottom">
+  <view class="artwork-list">
     <view class="loading-spinner" wx:if="{{loading}}"></view>
 
     <block wx:if="{{!loading && !selectedColumnId && !keyword}}">
@@ -83,5 +86,5 @@
       <text>还没有找到匹配的绘画作品</text>
       <button class="empty-action-btn" bindtap="resetFilters">查看全部专栏</button>
     </view>
-  </scroll-view>
+  </view>
 </view>

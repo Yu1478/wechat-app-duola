@@ -6,6 +6,7 @@
     "pages/artwork-detail/artwork-detail",
     "pages/detail/detail",
     "pages/profile/profile",
+    "pages/letters/letters",
     "pages/admin/login",
     "pages/admin/admin"
   ],

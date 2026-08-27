@@ -32,85 +32,43 @@
     </view>
   </view>
 
-  <!-- 山谷回音：诗歌/绘画切换 -->
-  <view class="section">
-    <view class="section-title-wrap rank-title-wrap">
+  <!-- 远方来信：展示已审核来信并支持投稿 -->
+  <view class="section letters-home-section">
+    <view class="section-title-wrap letters-home-heading">
       <view>
-        <text class="section-title">山谷回音</text>
-        <text class="section-subtitle">{{rankScope === 'poem' ? '点赞最多的三首诗' : '点赞最多的三幅画'}}</text>
+        <text class="section-title">远方来信</text>
+        <text class="section-subtitle">把想说的话，寄到远方</text>
       </view>
-      <view class="rank-switch">
-        <text class="rank-switch-item {{rankScope === 'poem' ? 'active' : ''}}" data-scope="poem" bindtap="switchRankScope">诗歌</text>
-        <text class="rank-switch-item {{rankScope === 'artwork' ? 'active' : ''}}" data-scope="artwork" bindtap="switchRankScope">绘画</text>
-      </view>
+      <text class="letters-more-link" bindtap="goLetters">查看全部 ›</text>
     </view>
 
-    <block wx:if="{{rankScope === 'poem'}}">
-      <view class="podium" wx:if="{{topPoems.length >= 3}}">
-        <!-- 第2名 银 -->
-        <view class="podium-item silver" data-id="{{topPoems[1]._id}}" bindtap="onPoemTap">
-          <view class="podium-rank-badge">2</view>
-          <view class="podium-title">{{topPoems[1].title}}</view>
-          <view class="podium-author">{{topPoems[1].author}}</view>
-          <view class="podium-likes">❤ {{topPoems[1].likes || 0}}</view>
-          <view class="podium-bar bar-silver"></view>
-        </view>
-        <!-- 第1名 金 -->
-        <view class="podium-item gold" data-id="{{topPoems[0]._id}}" bindtap="onPoemTap">
-          <view class="podium-rank-badge">1</view>
-          <view class="podium-title">{{topPoems[0].title}}</view>
-          <view class="podium-author">{{topPoems[0].author}}</view>
-          <view class="podium-likes">❤ {{topPoems[0].likes || 0}}</view>
-          <view class="podium-bar bar-gold"></view>
-        </view>
-        <!-- 第3名 铜 -->
-        <view class="podium-item bronze" data-id="{{topPoems[2]._id}}" bindtap="onPoemTap">
-          <view class="podium-rank-badge">3</view>
-          <view class="podium-title">{{topPoems[2].title}}</view>
-          <view class="podium-author">{{topPoems[2].author}}</view>
-          <view class="podium-likes">❤ {{topPoems[2].likes || 0}}</view>
-          <view class="podium-bar bar-bronze"></view>
-        </view>
+    <view class="letters-home-loading" wx:if="{{lettersLoading}}">
+      <view class="loading-spinner"></view>
+      <text>来信正在路上…</text>
+    </view>
+    <view class="letters-home-list" wx:elif="{{letters.length > 0}}">
+      <view class="letters-home-card" wx:for="{{letters}}" wx:key="_id">
+        <view class="letters-home-mark">“</view>
+        <text class="letters-home-title">{{item.title}}</text>
+        <text class="letters-home-content">{{item.content}}</text>
+        <view class="letters-home-meta"><text>寄信人：{{item.author}}</text><text>{{item.approvedAt || item.createTime}}</text></view>
       </view>
-      <view class="rank-empty" wx:elif="{{topPoems.length === 0}}">
-        <text class="rank-empty-title">暂无诗歌排行</text>
-        <text class="rank-empty-desc">等同学们开始点赞后，这里会出现诗歌之星。</text>
-        <button class="rank-empty-btn" bindtap="goSquare">朵腊有棵树 ›</button>
-      </view>
-      <!-- 有点赞但不足3首时用轮播兜底 -->
-      <view class="podium-empty" wx:else>
-        <swiper class="banner-swiper" autoplay interval="4000" circular indicator-dots indicator-color="rgba(45,80,22,0.2)" indicator-active-color="#2D5016">
-          <swiper-item wx:for="{{topPoems}}" wx:key="_id">
-            <view class="banner-card" data-id="{{item._id}}" bindtap="onPoemTap">
-              <view class="banner-content">
-                <view class="banner-title">{{item.title}}</view>
-                <view class="banner-author">{{item.author}} · {{item.grade}}年级</view>
-                <view class="banner-excerpt">{{item.excerpt || ''}}</view>
-              </view>
-            </view>
-          </swiper-item>
-        </swiper>
-      </view>
-    </block>
+    </view>
+    <view class="letters-home-empty" wx:elif="{{!lettersLoading}}">
+      <text>还没有公开的来信</text>
+      <text class="letters-home-empty-sub">成为第一个把心里话寄出去的人吧。</text>
+    </view>
+    <button class="letters-home-write-btn" bindtap="openLetterEditor">✉ 写一封来信</button>
+  </view>
 
-    <block wx:else>
-      <view class="art-star-grid" wx:if="{{topArtworks.length > 0}}">
-        <view class="art-star-card {{index === 0 ? 'first' : ''}}" wx:for="{{topArtworks}}" wx:key="_id" data-id="{{item._id}}" bindtap="onArtworkTap">
-          <view class="art-star-cover">
-            <image wx:if="{{item.imageUrl || item.imageFileID}}" src="{{item.imageUrl || item.imageFileID}}" mode="aspectFill"></image>
-            <view wx:else class="art-star-placeholder">{{item.theme || '绘画'}}</view>
-            <view class="art-star-rank">{{index + 1}}</view>
-          </view>
-          <view class="art-star-title">{{item.title || item.theme || '绘画作品'}}</view>
-          <view class="art-star-meta">{{item.author}} · ❤ {{item.likes || 0}}</view>
-        </view>
-      </view>
-      <view class="rank-empty art-rank-empty" wx:else>
-        <text class="rank-empty-title">暂无绘画排行</text>
-        <text class="rank-empty-desc">等同学们开始点赞后，这里会出现绘画之星。</text>
-        <button class="rank-empty-btn" bindtap="goArtworks">朵腊有画说 ›</button>
-      </view>
-    </block>
+  <view class="home-letter-mask" wx:if="{{showLetterEditor}}" bindtap="closeLetterEditor"></view>
+  <view class="home-letter-editor" wx:if="{{showLetterEditor}}">
+    <view class="home-letter-editor-heading"><text>写一封来信</text><text class="home-letter-close" bindtap="closeLetterEditor">×</text></view>
+    <input class="home-letter-input" placeholder="给这封信起个标题" maxlength="40" value="{{letterForm.title}}" data-field="title" bindinput="onLetterFormInput" />
+    <input class="home-letter-input" placeholder="你的署名" maxlength="20" value="{{letterForm.author}}" data-field="author" bindinput="onLetterFormInput" />
+    <textarea class="home-letter-textarea" placeholder="写下你想寄给远方的话…" maxlength="2000" value="{{letterForm.content}}" data-field="content" bindinput="onLetterFormInput" />
+    <view class="home-letter-tip">提交后由管理员审核，审核通过后公开展示。</view>
+    <button class="home-letter-submit" bindtap="submitLetter" disabled="{{letterSubmitting}}">{{letterSubmitting ? '投递中…' : '投递这封信'}}</button>
   </view>
 
   <!-- 分类入口 -->
@@ -125,12 +83,16 @@
     </view>
   </view>
 
-  <!-- 枝头新芽：跟随山谷回音的诗画选择 -->
+  <!-- 枝头新芽：诗歌/绘画切换 -->
   <view class="section">
-    <view class="section-title-wrap">
+    <view class="section-title-wrap rank-title-wrap">
       <view>
         <text class="section-title">枝头新芽</text>
         <text class="section-subtitle">{{rankScope === 'poem' ? '看看最新的小诗' : '看看最新的画作'}}</text>
+      </view>
+      <view class="rank-switch">
+        <text class="rank-switch-item {{rankScope === 'poem' ? 'active' : ''}}" data-scope="poem" bindtap="switchRankScope">诗歌</text>
+        <text class="rank-switch-item {{rankScope === 'artwork' ? 'active' : ''}}" data-scope="artwork" bindtap="switchRankScope">绘画</text>
       </view>
     </view>
 

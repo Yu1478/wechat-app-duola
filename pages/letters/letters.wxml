@@ -1,0 +1,45 @@
+<navigation-bar title="远方来信" back="{{true}}" color="#2D5016" background="#FFF8E7"></navigation-bar>
+<scroll-view class="letters-scroll" scroll-y enhanced show-scrollbar="{{false}}">
+  <view class="letters-hero">
+    <text class="letters-kicker">A LETTER FROM DUOLA</text>
+    <text class="letters-title">把想说的话，寄到远方</text>
+    <text class="letters-desc">这里收集孩子们写给未来、家乡和远方的心里话。</text>
+  </view>
+
+  <view class="letters-action-bar">
+    <view>
+      <text class="letters-action-title">也写一封来信</text>
+      <text class="letters-action-desc">投稿后由管理员审核，审核通过才会公开。</text>
+    </view>
+    <button class="write-letter-btn" bindtap="openEditor">写来信</button>
+  </view>
+
+  <view class="letters-section-title">
+    <text>来自远方的来信</text>
+    <text class="letters-count" wx:if="{{!loading}}">{{letters.length}} 封</text>
+  </view>
+  <view class="letters-loading" wx:if="{{loading}}"><view class="loading-spinner"></view><text>来信正在路上…</text></view>
+  <view class="letter-list" wx:elif="{{letters.length > 0}}">
+    <view class="letter-card" wx:for="{{letters}}" wx:key="_id">
+      <view class="letter-card-mark">“</view>
+      <text class="letter-card-title">{{item.title}}</text>
+      <text class="letter-card-content">{{item.content}}</text>
+      <view class="letter-card-meta"><text>寄信人：{{item.author}}</text><text>{{item.approvedAt || item.createTime}}</text></view>
+    </view>
+  </view>
+  <view class="letters-empty" wx:elif="{{!loading}}">
+    <text class="letters-empty-title">还没有公开的来信</text>
+    <text class="letters-empty-desc">成为第一个把心里话寄出去的人吧。</text>
+    <button class="empty-write-btn" bindtap="openEditor">写第一封来信</button>
+  </view>
+
+  <view class="editor-mask" wx:if="{{showEditor}}" bindtap="closeEditor"></view>
+  <view class="letter-editor" wx:if="{{showEditor}}">
+    <view class="editor-heading"><text>写一封来信</text><text class="editor-close" bindtap="closeEditor">×</text></view>
+    <input class="letter-input" placeholder="给这封信起个标题" maxlength="40" value="{{form.title}}" data-field="title" bindinput="onFormInput" />
+    <input class="letter-input" placeholder="你的署名" maxlength="20" value="{{form.author}}" data-field="author" bindinput="onFormInput" />
+    <textarea class="letter-textarea" placeholder="写下你想寄给远方的话…" maxlength="2000" value="{{form.content}}" data-field="content" bindinput="onFormInput" />
+    <view class="editor-tip">提交后由管理员审核，审核通过后公开展示。</view>
+    <button class="submit-letter-btn" bindtap="submitLetter" disabled="{{submitting}}">{{submitting ? '投递中…' : '投递这封信'}}</button>
+  </view>
+</scroll-view>

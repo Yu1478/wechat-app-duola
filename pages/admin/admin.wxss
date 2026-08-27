@@ -1214,6 +1214,20 @@ page {
   font-family: "STSong", "Noto Serif SC", serif;
 }
 
+.admin-section-desc { display: block; margin-top: 8rpx; color: #A09380; font-size: 21rpx; }
+.letter-review-list { padding-bottom: 40rpx; }
+.letter-review-card { margin-bottom: 18rpx; padding: 26rpx; border: 2rpx solid rgba(245,166,35,.14); border-radius: 20rpx; background: #FFFFFF; box-shadow: 0 4rpx 18rpx rgba(0,0,0,.05); }
+.letter-review-head, .letter-review-actions { display: flex; align-items: center; justify-content: space-between; gap: 18rpx; }
+.letter-review-title { color: #2D5016; font-size: 29rpx; font-weight: 800; }
+.letter-review-time, .letter-review-author { color: #A09380; font-size: 21rpx; }
+.letter-review-author { margin-top: 10rpx; }
+.letter-review-content { margin-top: 18rpx; padding: 18rpx; border-radius: 14rpx; background: #FFF9EC; color: #4F493F; font-size: 26rpx; line-height: 1.7; white-space: pre-wrap; }
+.letter-review-actions { justify-content: flex-end; margin-top: 20rpx; }
+.letter-reject-btn, .letter-approve-btn { min-width: 150rpx; margin: 0; padding: 14rpx 20rpx; border: none; border-radius: 999rpx; font-size: 23rpx; font-weight: 800; line-height: 1; }
+.letter-reject-btn::after, .letter-approve-btn::after { border: none; }
+.letter-reject-btn { background: #F6EEE7; color: #A46A12; }
+.letter-approve-btn { background: #E8F5E9; color: #2D5016; }
+
 /* ===== 响应式 ===== */
 @media (max-width: 420px) {
   .artwork-form-layout,

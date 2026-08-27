@@ -1,0 +1,35 @@
+page { background: #FFF8E7; }
+.letters-scroll { height: 100vh; box-sizing: border-box; padding-bottom: 40rpx; }
+.letters-hero { padding: 54rpx 40rpx 42rpx; background: linear-gradient(145deg, #E8F5E9, #FFF8E7 68%); }
+.letters-kicker { display: block; color: #8E7D62; font-size: 19rpx; letter-spacing: 2rpx; }
+.letters-title { display: block; margin-top: 16rpx; color: #2D5016; font-size: 42rpx; font-weight: 800; font-family: "STSong", "Noto Serif SC", serif; }
+.letters-desc { display: block; margin-top: 14rpx; color: #756B5C; font-size: 25rpx; line-height: 1.65; }
+.letters-action-bar { display: flex; align-items: center; justify-content: space-between; gap: 20rpx; margin: 20rpx; padding: 24rpx 26rpx; background: #FFFFFF; border: 2rpx solid rgba(245,166,35,.14); border-radius: 20rpx; box-shadow: 0 4rpx 16rpx rgba(0,0,0,.05); }
+.letters-action-title { display: block; color: #2D5016; font-size: 28rpx; font-weight: 800; }
+.letters-action-desc { display: block; margin-top: 6rpx; color: #A09380; font-size: 20rpx; }
+.write-letter-btn, .empty-write-btn, .submit-letter-btn { margin: 0; border: none; border-radius: 999rpx; background: linear-gradient(135deg, #F5A623, #E8922C); color: #FFFFFF; font-size: 24rpx; font-weight: 800; line-height: 1; }
+.write-letter-btn { flex-shrink: 0; padding: 18rpx 24rpx; }
+.write-letter-btn::after, .empty-write-btn::after, .submit-letter-btn::after { border: none; }
+.letters-section-title { display: flex; align-items: center; justify-content: space-between; margin: 34rpx 30rpx 16rpx; color: #2D5016; font-size: 30rpx; font-weight: 800; }
+.letters-count { color: #B09A72; font-size: 22rpx; font-weight: 500; }
+.letters-loading, .letters-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 80rpx 30rpx; color: #B8AA96; font-size: 24rpx; }
+.letters-loading { gap: 14rpx; }
+.letters-empty-title { color: #8E7D62; font-size: 28rpx; font-weight: 700; }
+.letters-empty-desc { margin-top: 10rpx; }
+.empty-write-btn { margin-top: 24rpx; padding: 18rpx 28rpx; }
+.letter-list { padding: 0 20rpx 40rpx; }
+.letter-card { position: relative; margin-bottom: 18rpx; padding: 34rpx 28rpx 24rpx; background: #FFFFFF; border: 2rpx solid rgba(245,166,35,.12); border-radius: 20rpx; box-shadow: 0 4rpx 18rpx rgba(0,0,0,.05); overflow: hidden; }
+.letter-card-mark { position: absolute; top: 6rpx; right: 22rpx; color: #F5D69F; font-size: 84rpx; line-height: 1; font-family: Georgia, serif; }
+.letter-card-title, .letter-card-content { display: block; position: relative; }
+.letter-card-title { color: #2D5016; font-size: 30rpx; font-weight: 800; }
+.letter-card-content { margin-top: 18rpx; color: #4F493F; font-size: 27rpx; line-height: 1.8; white-space: pre-wrap; }
+.letter-card-meta { display: flex; justify-content: space-between; gap: 16rpx; margin-top: 22rpx; color: #B09A72; font-size: 21rpx; }
+.editor-mask { position: fixed; inset: 0; z-index: 20; background: rgba(45,40,30,.42); }
+.letter-editor { position: fixed; left: 24rpx; right: 24rpx; bottom: 24rpx; z-index: 21; padding: 30rpx; background: #FFFDF7; border-radius: 24rpx; box-shadow: 0 12rpx 50rpx rgba(0,0,0,.18); }
+.editor-heading { display: flex; justify-content: space-between; align-items: center; color: #2D5016; font-size: 32rpx; font-weight: 800; }
+.editor-close { padding: 0 8rpx; color: #A09380; font-size: 44rpx; font-weight: 400; }
+.letter-input, .letter-textarea { box-sizing: border-box; width: 100%; margin-top: 18rpx; padding: 20rpx 22rpx; border: 2rpx solid #E8E2D7; border-radius: 14rpx; background: #FFFFFF; color: #3F3A32; font-size: 26rpx; }
+.letter-textarea { min-height: 260rpx; line-height: 1.6; }
+.editor-tip { margin-top: 14rpx; color: #A09380; font-size: 21rpx; line-height: 1.5; }
+.submit-letter-btn { width: 100%; margin-top: 22rpx; padding: 22rpx 0; }
+.submit-letter-btn[disabled] { opacity: .6; }

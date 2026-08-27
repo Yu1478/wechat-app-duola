@@ -16,6 +16,7 @@ const CONTENT_MANAGER_PERMISSIONS = {
   artworkDelete: true,
   columnManage: true,
   imageReview: true,
+  letterReview: true,
   statsReset: true,
   manageAdmins: false
 }

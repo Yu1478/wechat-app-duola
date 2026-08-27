@@ -115,6 +115,9 @@ Page({
   onViewComments() {
     this.setData({ activeList: this.data.activeList === 'comments' ? '' : 'comments' })
   },
+  onLettersEntry() {
+    wx.navigateTo({ url: '/pages/letters/letters' })
+  },
   goSquare() {
     wx.switchTab({ url: '/pages/square/square' })
   },

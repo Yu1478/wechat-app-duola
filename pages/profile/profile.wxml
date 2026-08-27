@@ -50,6 +50,11 @@
       <text class="action-label">我的评论</text>
       <text class="action-arrow">›</text>
     </view>
+    <view class="action-item letter-entry" bindtap="onLettersEntry">
+      <text class="action-icon">✉️</text>
+      <text class="action-label">远方来信</text>
+      <text class="action-arrow">›</text>
+    </view>
     <view class="action-item admin-entry" bindtap="onAdminEntry">
       <text class="action-icon">🔐</text>
       <text class="action-label">管理后台</text>

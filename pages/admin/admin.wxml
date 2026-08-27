@@ -14,6 +14,7 @@
     <view class="tab-item {{activeTab === 2 ? 'active' : ''}}" data-index="2" bindtap="switchTab">绘画管理</view>
     <view class="tab-item {{activeTab === 3 ? 'active' : ''}}" data-index="3" bindtap="switchTab">数据统计</view>
     <view class="tab-item {{activeTab === 4 ? 'active' : ''}}" data-index="4" bindtap="switchTab" wx:if="{{canManageAdmins}}">管理员</view>
+    <view class="tab-item {{activeTab === 5 ? 'active' : ''}}" data-index="5" bindtap="switchTab">远方来信</view>
   </view>
 
   <view class="permission-request-panel" wx:if="{{requestablePermissions.length > 0}}">
@@ -728,5 +729,32 @@
         </view>
       </scroll-view>
     </view>
+  </scroll-view>
+
+  <!-- Tab 5: 远方来信审核 -->
+  <scroll-view scroll-y class="tab-content" wx:if="{{activeTab === 5}}">
+    <view class="admin-header">
+      <view>
+        <text class="section-title">远方来信审核</text>
+        <text class="admin-section-desc">审核通过后，来信才会在用户端公开展示。</text>
+      </view>
+      <text class="fold-count">{{pendingLetters.length}} 待审</text>
+    </view>
+    <view class="letter-review-list" wx:if="{{!lettersLoading && pendingLetters.length > 0}}">
+      <view class="letter-review-card" wx:for="{{pendingLetters}}" wx:key="_id">
+        <view class="letter-review-head">
+          <text class="letter-review-title">{{item.title}}</text>
+          <text class="letter-review-time">{{item.createTime}}</text>
+        </view>
+        <view class="letter-review-author">寄信人：{{item.author}}</view>
+        <view class="letter-review-content">{{item.content}}</view>
+        <view class="letter-review-actions">
+          <button class="letter-reject-btn" data-id="{{item._id}}" data-decision="reject" bindtap="onReviewLetter">退回</button>
+          <button class="letter-approve-btn" data-id="{{item._id}}" data-decision="approve" bindtap="onReviewLetter">通过并公开</button>
+        </view>
+      </view>
+    </view>
+    <view class="empty-tip" wx:elif="{{lettersLoading}}">正在读取待审来信…</view>
+    <view class="empty-tip" wx:else>暂无待审核的来信</view>
   </scroll-view>
 </view>

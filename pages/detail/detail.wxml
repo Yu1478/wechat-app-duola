@@ -129,7 +129,7 @@
         </view>
       </view>
 
-      <button class="share-inline-btn" open-type="share">📤 分享这首诗</button>
+      <button class="share-inline-btn" open-type="{{shareOpenType}}" bindtap="chooseShareTarget">📤 分享这首诗</button>
 
       <!-- 迎诗入画 -->
       <view class="bg-upload-area" bindtap="uploadBgImage">
